@@ -1,5 +1,5 @@
-# Nexora: kernel + initramfs + linha de comando num só ficheiro (UKI) na partição EFI.
-# Entra com 3 tentativas: se não arrancar bem 3 vezes, o systemd-boot volta à versão anterior.
+# Nexora: kernel + initramfs + command line in a single file (UKI) on the EFI partition.
+# It gets 3 tries: if it fails to boot properly 3 times, systemd-boot goes back to the previous version.
 [Transfer]
 ProtectVersion=%A
 Verify=yes

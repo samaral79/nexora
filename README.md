@@ -41,9 +41,12 @@ Each phase is one script, and the git history follows the same order.
 ```
 
 - `cachy/pkgs/`: the Nexora packages — `nexora-base` (branding, firewall, NVIDIA driver selection,
-  GameMode), `nexora-flow` (desktop and Settings app), `nexora-theme`, `nexora-installer` and `eww`.
+  GameMode), `nexora-flow` (desktop and Settings app), `nexora-plasma` (KDE Plasma 6 with the Nexora look,
+  a second desktop to pick in the installer and on the login screen), `nexora-theme`, `nexora-installer` and `eww`.
 - `cachy/iso/`: the `mkarchiso` profile. The system image uses squashfs xz with the x86 filter so the ISO
-  fits within the 2 GiB limit of a GitHub release asset.
+  fits within the 2 GiB limit of a GitHub release asset. For the same reason `pacman` does not extract
+  documentation or translations for languages the installer does not offer (`NoExtract` in `cachy/iso/pacman.conf`,
+  also written into the installed system).
 - Installed layout: 2 GiB EFI partition and btrfs (`@`, `@home`, `@root`, `@srv`, `@cache`, `@log`, `@tmp`),
   with Limine, snapper and snap-pac.
 

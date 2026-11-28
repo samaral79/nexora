@@ -1,17 +1,17 @@
 #!/bin/bash
-# Gera uma versão da Nexora a partir do lfs.img (root, no Fedora):
-#   release/<versão>/nexora_<versão>.root.raw   imagem do sistema (squashfs, só de leitura)
-#   release/<versão>/nexora_<versão>.efi        UKI: kernel + initramfs + linha de comando
-#   release/<versão>/SHA256SUMS(.gpg)           o que o systemd-sysupdate descarrega e confirma
-#   release/<versão>/boot/                      kernel e initramfs soltos (para o GRUB da ISO)
-# A imagem é a mesma para atualizar, instalar e para o live.
+# Builds a Nexora version from lfs.img (root, on Fedora):
+#   release/<version>/nexora_<version>.root.raw   system image (squashfs, read-only)
+#   release/<version>/nexora_<version>.efi        UKI: kernel + initramfs + command line
+#   release/<version>/SHA256SUMS(.gpg)           what systemd-sysupdate downloads and verifies
+#   release/<version>/boot/                      standalone kernel and initramfs (for the ISO's GRUB)
+# The image is the same for updating, installing and the live session.
 #
-# Uso: sudo ./scripts/release/make-release.sh [--version V] [--url URL]
-#   --version  por omissão 13.1.AAAAMMDD (e .2, .3... se já houver uma nesse dia)
-#   --url      de onde a imagem vai buscar as atualizações (por omissão a do GitHub, fase U);
-#              p.ex. http://10.0.2.2:8000 para testar na VM com um servidor no Fedora
-#   --dev-key  versão de TESTE: a chave SSH do projeto entra no root (nunca publicar)
-# A assinatura usa a chave em ~/.local/share/nexora-release/gnupg (fora do repositório).
+# Usage: sudo ./scripts/release/make-release.sh [--version V] [--url URL]
+#   --version  defaults to 13.1.YYYYMMDD (and .2, .3... if there is already one that day)
+#   --url      where the image fetches updates from (defaults to GitHub, phase U);
+#              e.g. http://10.0.2.2:8000 to test in the VM with a server on Fedora
+#   --dev-key  TEST version: the project SSH key goes into root (never publish)
+# Signing uses the key in ~/.local/share/nexora-release/gnupg (outside the repository).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/../config.sh"
@@ -61,7 +61,7 @@ mount --bind /dev $M/dev; mount -t devpts devpts $M/dev/pts
 mount -t proc proc $M/proc; mount -t sysfs sysfs $M/sys; mount -t tmpfs tmpfs $M/run
 install -m755 "$PROJ/tools/update/image-setup.sh" $M/run/image-setup.sh
 chroot $M /usr/bin/env -i PATH=/usr/bin:/usr/sbin HOME=/ /bin/bash /run/image-setup.sh "$VER" "$URL"
-# símbolos de depuração fora (só na cópia; o lfs.img fica com eles)
+# debug symbols stripped (only in the copy; lfs.img keeps them)
 install -m755 "$PROJ/tools/update/strip-image.py" $M/run/strip-image.py
 chroot $M /usr/bin/env -i PATH=/usr/bin:/usr/sbin HOME=/ /usr/bin/python3 /run/strip-image.py
 if [ -n "$DEVKEY" ]; then
@@ -78,7 +78,7 @@ cp $LFS/boot/$KERNEL $OUT/boot/vmlinuz
 "$PROJ/scripts/iso/mkinitramfs.sh" $M $OUT/boot/initramfs.img $W/ucode.img
 install -dm755 $M/run/uki
 cp $OUT/boot/vmlinuz $OUT/boot/initramfs.img $W/ucode.img $M/run/uki/
-# o microcódigo só vai no UKI (sistema instalado); o live arranca sem ele (a ISO não cabe)
+# microcode only goes into the UKI (installed system); the live session boots without it (the ISO would not fit)
 chroot $M /usr/bin/env -i PATH=/usr/bin:/usr/sbin HOME=/ /usr/bin/ukify build \
     --linux=/run/uki/vmlinuz --initrd=/run/uki/ucode.img --initrd=/run/uki/initramfs.img --uname="$KVER" \
     --cmdline="root=PARTLABEL=nexora_$VER ro quiet loglevel=3" \
@@ -87,7 +87,7 @@ cp $M/run/uki/nexora_$VER.efi $OUT/
 for d in dev/pts dev proc sys run; do umount $M/$d; done
 
 echo "== 4/5 imagem do sistema (squashfs zstd)"
-# só o kernel mais recente vai para a imagem
+# only the newest kernel goes into the image
 OLDK=()
 for k in $(cd $LFS/boot && ls vmlinuz-*-nexora | sort -V | head -n -1); do
     OLDK+=("usr/lib/modules/${k#vmlinuz-}")
@@ -104,7 +104,7 @@ chown -R "$USR": $PROJ/release
 sudo -u "$USR" env GNUPGHOME="$GNUPGHOME" gpg --batch --yes --detach-sign \
     --local-user "Nexora Linux Releases" --output $OUT/SHA256SUMS.gpg $OUT/SHA256SUMS
 sudo -u "$USR" env GNUPGHOME="$GNUPGHOME" gpg --batch --verify $OUT/SHA256SUMS.gpg $OUT/SHA256SUMS
-if [ -z "$DEVKEY" ]; then   # as versões de teste nunca passam a ser a "última" (é dessa que sai a ISO)
+if [ -z "$DEVKEY" ]; then   # test versions never become the "latest" (that is the one the ISO is built from)
     echo "$VER" > $PROJ/release/LATEST
     chown "$USR": $PROJ/release/LATEST
 fi

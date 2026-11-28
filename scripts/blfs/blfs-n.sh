@@ -1,7 +1,7 @@
 #!/bin/bash
-# Fase N (dentro do chroot, como root): a cara nova da Nexora.
-#   agente polkit, app Definições, barra/doca/painéis novos do Flow, fundos novos,
-#   ecrã de login redesenhado, apps por omissão (GTK4) e GTK4/libadwaita escuros com ciano.
+# Phase N (inside the chroot, as root): Nexora's new face.
+#   polkit agent, Settings app, new Flow bar/dock/panels, new wallpapers,
+#   redesigned login screen, default apps (GTK4) and dark GTK4/libadwaita with cyan.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 F=$(dirname "$0")/flow
@@ -32,7 +32,7 @@ s_flow() {
     install -vDm644 $F/fuzzel.ini /etc/xdg/fuzzel/fuzzel.ini
     install -vDm644 $F/niri/config.kdl /etc/niri/config.kdl
     niri validate -c /etc/niri/config.kdl
-    # app Definições
+    # Settings app
     install -vm755 $F/settings/nexora-settings /usr/bin/nexora-settings
     install -vm644 $F/settings/org.nexora.Settings.desktop /usr/share/applications/
     python3 -c 'import gi; gi.require_version("Gtk","4.0"); gi.require_version("Adw","1"); from gi.repository import Adw'
@@ -45,7 +45,7 @@ s_wallpapers() {
 }
 
 s_login() {
-    # tema próprio do greeter: o Nexora escuro + cartão de vidro, fundo sem logótipo
+    # the greeter's own theme: dark Nexora + glass card, background without the logo
     install -vDm644 $L/gtk.css /usr/share/themes/Nexora-Login/gtk-3.0/gtk.css
     cat > /usr/share/themes/Nexora-Login/index.theme << "EOF"
 [Desktop Entry]
@@ -71,7 +71,7 @@ EOF
 }
 
 s_defaults() {
-    # GTK4/libadwaita: escuro, ciano, fontes e ícones da Nexora (valores por omissão do sistema)
+    # GTK4/libadwaita: dark, cyan, Nexora fonts and icons (system defaults)
     cat > /usr/share/glib-2.0/schemas/90_nexora.gschema.override << "EOF"
 [org.gnome.desktop.interface]
 color-scheme='prefer-dark'
@@ -104,7 +104,7 @@ gtk-cursor-theme-name=Bibata-Modern-Classic
 gtk-cursor-theme-size=24
 gtk-font-name=Inter 10
 EOF
-    # apps por omissão: as novas
+    # default apps: the new ones
     cat > /etc/xdg/mimeapps.list << "EOF"
 [Default Applications]
 text/html=firefox.desktop
@@ -132,22 +132,22 @@ application/x-tar=org.gnome.FileRoller.desktop
 application/x-compressed-tar=org.gnome.FileRoller.desktop
 application/x-7z-compressed=org.gnome.FileRoller.desktop
 EOF
-    # Xfce: terminal e ficheiros novos, e a doca com as apps novas
+    # Xfce: new terminal and file manager, and the dock with the new apps
     sed -i -e '/^TerminalEmulator=/d' -e '/^FileManager=/d' /etc/xdg/xfce4/helpers.rc
     printf 'TerminalEmulator=ptyxis\nFileManager=nautilus\n' >> /etc/xdg/xfce4/helpers.rc
     A=/usr/share/applications
     sed -i "s|^pinned=.*|pinned=$A/org.gnome.Nautilus.desktop;$A/firefox.desktop;$A/org.gnome.Ptyxis.desktop;$A/org.gnome.TextEditor.desktop;$A/io.github.celluloid_player.Celluloid.desktop;$A/org.gnome.Software.desktop;$A/org.nexora.Settings.desktop;|" \
         /etc/xdg/xfce4/panel/docklike.rc
-    # as apps antigas do Xfce continuam (o Xfce precisa delas) mas não aparecem no Nexora Flow
+    # the old Xfce apps stay (Xfce needs them) but do not show up in Nexora Flow
     for d in thunar thunar-bulk-rename org.xfce.mousepad org.xfce.ristretto xfce4-terminal xfce4-appfinder xfce4-about; do
         f=$A/$d.desktop
         [ -f $f ] || continue
         sed -i '/^NotShowIn=/d' $f
         sed -i '/^\[Desktop Entry\]/a NotShowIn=niri;' $f
     done
-    # o fuzzel e o menu do Xfce passam a ver as apps Flatpak
+    # fuzzel and the Xfce menu now see Flatpak apps
     cat > /etc/profile.d/flatpak-xdg.sh << "EOF"
-# apps instaladas com Flatpak (sistema e utilizador) nos menus
+# apps installed with Flatpak (system and user) in the menus
 export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:/var/lib/flatpak/exports/share:$HOME/.local/share/flatpak/exports/share"
 EOF
     gtk-update-icon-cache -qtf /usr/share/icons/hicolor || true

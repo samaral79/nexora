@@ -1,7 +1,7 @@
 #!/bin/bash
-# Fase H (dentro do chroot, como root): Nexora Flow — ambiente Wayland próprio.
-#   base Wayland (wayland, Mesa e GTK3 com Wayland, seatd, Xwayland),
-#   niri (fita de janelas), eww (shell da Nexora), fuzzel, mako, swaybg, swaylock.
+# Phase H (inside the chroot, as root): Nexora Flow — our own Wayland desktop.
+#   Wayland base (wayland, Mesa and GTK3 with Wayland, seatd, Xwayland),
+#   niri (scrolling window strip), eww (Nexora shell), fuzzel, mako, swaybg, swaylock.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 P=/sources/blfs
@@ -10,7 +10,7 @@ export XORG_PREFIX=/usr
 export XORG_CONFIG="--prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static"
 export PATH=/opt/rustc/bin:$PATH
 export CARGO_HOME=/sources/cargo-home
-export CARGO_BUILD_JOBS=8          # Rust pesado: não rebentar a RAM do shrek
+export CARGO_BUILD_JOBS=8          # heavy Rust: don't blow up shrek's RAM
 
 mbuild() {
     mkdir nx-build
@@ -25,7 +25,7 @@ abuild() { ./configure "$@"; make; make install; }
 p_wayland()   { mbuild -D documentation=false -D tests=false; }
 p_wprotocols(){ mbuild -D tests=false; }
 p_mesa_wl() {
-    # agora com Wayland (EGL/GBM para o niri); o resto como na fase B
+    # now with Wayland (EGL/GBM for niri); the rest as in phase B
     mbuild -D platforms=x11,wayland -D gallium-drivers=llvmpipe,softpipe,virgl \
            -D vulkan-drivers="" -D valgrind=disabled -D libunwind=disabled
 }
@@ -42,7 +42,7 @@ p_xwayland() {
 }
 p_xcbu() { abuild $XORG_CONFIG; }
 
-# ---------------------------------------------------------------- ferramentas Wayland
+# ---------------------------------------------------------------- Wayland tools
 p_tllist()  { mbuild; }
 p_fcft()    { mbuild -D examples=false -D test-text-shaping=false; }
 p_fuzzel()  { sed -i "/subdir('doc')/d" meson.build; mbuild -D enable-cairo=enabled -D png-backend=libpng -D svg-backend=nanosvg; }
@@ -58,10 +58,10 @@ auth      include     system-auth
 EOF
 }
 
-# ---------------------------------------------------------------- niri, satélite X11, eww
+# ---------------------------------------------------------------- niri, X11 satellite, eww
 p_dinfo03() {
-    # o niri 26.04 (crate libdisplay-info-sys 0.3) quer libdisplay-info < 0.4; o sistema tem a 0.4.
-    # Fica à parte em /opt, só para o niri, sem tocar na do sistema.
+    # niri 26.04 (crate libdisplay-info-sys 0.3) wants libdisplay-info < 0.4; the system has 0.4.
+    # It stays apart in /opt, only for niri, without touching the system one.
     mbuild --prefix=/opt/libdisplay-info-0.3 --libdir=lib
 }
 p_niri() {
@@ -81,24 +81,24 @@ p_satellite() {
     install -vm755 target/release/xwayland-satellite /usr/bin/xwayland-satellite
 }
 p_dbusmenu() {
-    # a bandeja do eww usa a libdbusmenu (glib + gtk3); código de 2016: sem -Werror
-    # o configure só define HAVE_VALGRIND com os testes ligados: damos-lhe o valor à mão
+    # the eww tray uses libdbusmenu (glib + gtk3); 2016 code: no -Werror
+    # configure only defines HAVE_VALGRIND with tests enabled: we set it by hand
     export HAVE_VALGRIND_TRUE='#' HAVE_VALGRIND_FALSE=''
     CFLAGS="-O2 -Wno-error" ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
         --disable-static --disable-dumper --disable-tests --disable-vala --disable-gtk-doc \
         --enable-introspection=no --with-gtk=3
     make
-    make -j1 install      # em paralelo, duas regras instalam os mesmos cabeçalhos ao mesmo tempo
+    make -j1 install      # in parallel, two rules install the same headers at the same time
 }
 p_eww() {
-    # o Cargo.lock do eww 0.6.0 fixa time 0.3.34, que não compila com Rust >= 1.80
+    # eww 0.6.0's Cargo.lock pins time 0.3.34, which does not build with Rust >= 1.80
     cargo update -p time@0.3.34
     cargo build --release
     install -vm755 target/release/eww /usr/bin/eww
     eww --version
 }
 
-# ---------------------------------------------------------------- shell Nexora Flow
+# ---------------------------------------------------------------- Nexora Flow shell
 s_flow() {
     install -vm755 $F/bin/nexora-flow-start $F/bin/nexora-flow-niri $F/bin/nexora-flow-status /usr/bin/
     install -vdm755 /usr/share/nexora-flow/eww
@@ -108,7 +108,7 @@ s_flow() {
     install -vDm644 $F/fuzzel.ini /etc/xdg/fuzzel/fuzzel.ini
     install -vDm644 $F/swaylock.conf /etc/swaylock/config
     install -vDm644 $F/gtk-3.0/settings.ini /etc/gtk-3.0/settings.ini
-    # nomes bonitos no ecrã de login
+    # nice names on the login screen
     sed -i -e 's/^Name=.*/Name=Nexora Flow (Wayland)/' \
            -e 's/^Comment=.*/Comment=The Nexora desktop: windows on a scrolling strip/' \
            /usr/share/wayland-sessions/niri.desktop
@@ -135,7 +135,7 @@ pkg  H.15-swaybg           $B/swaybg-1.2.2.tar.gz               p_swaybg
 pkg  H.16-swaylock         $B/swaylock-1.8.6.tar.gz             p_swaylock
 pkg  H.16b-libdisplay-info-0.3 $B/libdisplay-info-0.3.0.tar.xz p_dinfo03
 pkg  H.17-niri             $B/niri-26.04.tar.gz                 p_niri
-# (precisa de libclang: o LLVM da Nexora não tem clang) pkg  H.18-xwayland-satellite $B/xwayland-satellite-0.8.3.tar.gz p_satellite
+# (needs libclang: the Nexora LLVM has no clang) pkg  H.18-xwayland-satellite $B/xwayland-satellite-0.8.3.tar.gz p_satellite
 pkg  H.18b-libdbusmenu      $B/libdbusmenu-16.04.0.tar.gz        p_dbusmenu
 pkg  H.19-eww              $B/eww-0.6.0.tar.gz                  p_eww
 step H.20-flow-config      s_flow

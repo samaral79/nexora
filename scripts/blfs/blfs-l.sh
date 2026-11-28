@@ -1,8 +1,8 @@
 #!/bin/bash
-# Fase L (dentro do chroot, como root): mais apps sem compilar tudo.
-#   Flatpak (+ OSTree, GnuPG para as assinaturas, bubblewrap já da fase K),
-#   portais do ambiente de trabalho (diálogos de ficheiros, abrir links, Flatpak),
-#   GNOME Software como loja ("Software") com o Flathub configurado.
+# Phase L (inside the chroot, as root): more apps without building everything.
+#   Flatpak (+ OSTree, GnuPG for signatures, bubblewrap already from phase K),
+#   desktop portals (file dialogs, opening links, Flatpak),
+#   GNOME Software as the store ("Software") with Flathub configured.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 
@@ -62,7 +62,7 @@ p_portal() {
 }
 p_portalgtk() { mbuild; }
 s_portals() {
-    # niri e Xfce usam o portal GTK (abrir ficheiros, escolher apps, definições)
+    # niri and Xfce use the GTK portal (open files, choose apps, settings)
     install -vdm755 /usr/share/xdg-desktop-portal
     for d in niri xfce; do
         printf '[preferred]\ndefault=gtk\n' > /usr/share/xdg-desktop-portal/$d-portals.conf
@@ -78,9 +78,9 @@ p_software() {
     glib-compile-schemas /usr/share/glib-2.0/schemas
 }
 s_flathub() {
-    # o Flathub fica pronto para todos (instalações do sistema; a loja pede a senha via polkit)
+    # Flathub is ready for everyone (system installs; the store asks for the password via polkit)
     flatpak remote-add --if-not-exists --system flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-    # as apps Flatpak aparecem nos menus
+    # Flatpak apps show up in the menus
     grep -q flatpak /etc/profile.d/flatpak.sh 2>/dev/null || true
     gtk-update-icon-cache -qtf /usr/share/icons/hicolor || true
     update-desktop-database -q /usr/share/applications || true

@@ -12,7 +12,7 @@ from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QColor, QGuiApplication, QImage, QLinearGradient, QPainter, QRadialGradient
 
 SETS = {
-    # nome: (fundo [3 cores], manchas [(x, y, raio, cor, alfa)], vinheta)
+    # name: (background [3 colours], blobs [(x, y, radius, colour, alpha)], vignette)
     "nexora-dusk": (("#140a1c", "#0b0712", "#050308"),
                     [(0.18, 0.95, 0.48, "#ff6b3d", 200), (0.42, 0.70, 0.22, "#ff8f5a", 90),
                      (0.70, 0.12, 0.38, "#7b5cff", 175), (0.96, 0.78, 0.34, "#d6336c", 160)], 130),
@@ -57,7 +57,7 @@ def make(name, w, h, out):
     vg.setColorAt(1.0, QColor(0, 0, 0, vig))
     p.fillRect(img.rect(), vg)
     p.end()
-    # grão fino contra as bandas dos degradês
+    # fine grain against gradient banding
     rnd = random.Random(11)
     p = QPainter(img)
     for _ in range(w * h // 90):

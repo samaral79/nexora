@@ -1,8 +1,8 @@
 #!/bin/bash
-# Desliga a VM da Nexora como deve ser.
-#   1) por SSH (systemctl poweroff) — o Xfce não o intercepta
-#   2) senão, botão de power ACPI via QMP (no Xfce pode abrir o diálogo "o que fazer?")
-# Espera até o QEMU sair (máx. 90 s).
+# Shuts down the Nexora VM properly.
+#   1) over SSH (systemctl poweroff) — Xfce does not intercept it
+#   2) otherwise, the ACPI power button via QMP (in Xfce it may open the "what to do?" dialog)
+# Waits until QEMU exits (max 90 s).
 source "$(dirname "$0")/config.sh"
 SOCK=$PROJ/vm/qmp.sock
 pgrep -f "qemu-system.*file=$IMG" >/dev/null || { echo "VM já está desligada"; exit 0; }

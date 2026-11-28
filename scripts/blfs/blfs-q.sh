@@ -1,9 +1,9 @@
 #!/bin/bash
-# Fase Q (dentro do chroot, como root): a Nexora pronta para o dia a dia em hardware real.
-#   kernel com portáteis/discos/Bluetooth/webcams/comandos/som SOF, firmware SOF + perfis UCM,
-#   Bluetooth (BlueZ), pens e discos no Ficheiros (udisks2 + gvfs: NTFS, exFAT, btrfs, LUKS,
-#   telemóveis por MTP), PDFs (Papers), perfis de energia, brilho e teclas multimédia,
-#   zram, emojis e ferramentas de terminal (htop, btop, fastfetch, nano, 7zip, completação...).
+# Phase Q (inside the chroot, as root): Nexora ready for everyday use on real hardware.
+#   kernel with laptops/disks/Bluetooth/webcams/gamepads/SOF sound, SOF firmware + UCM profiles,
+#   Bluetooth (BlueZ), USB sticks and disks in Files (udisks2 + gvfs: NTFS, exFAT, btrfs, LUKS,
+#   phones over MTP), PDFs (Papers), power profiles, brightness and media keys,
+#   zram, emoji and terminal tools (htop, btop, fastfetch, nano, 7zip, completion...).
 source "$(dirname "$0")/lib.sh"
 B=blfs
 N=$(dirname "$0")
@@ -25,7 +25,7 @@ cbuild() {
     ninja install
 }
 
-# ---------------------------------------------------------------- kernel + firmware de som
+# ---------------------------------------------------------------- kernel + sound firmware
 p_kernel() {
     make mrproper
     cp -v /boot/config-$KVER .config
@@ -42,13 +42,13 @@ p_kernel() {
 }
 
 p_sof() {
-    # firmware e topologias do Sound Open Firmware (Intel), sem as ferramentas de debug
+    # Sound Open Firmware (Intel) firmware and topologies, without the debug tools
     install -dm755 /usr/lib/firmware/intel
     cp -av sof sof-ipc4 sof-ipc4-lib sof-ipc4-tplg sof-tplg sof-ace-tplg /usr/lib/firmware/intel/
     install -vDm644 LICENCE.Intel /usr/share/licenses/sof-firmware/LICENCE.Intel
 }
 p_ucm() {
-    # perfis UCM do ALSA (o PipeWire precisa deles para o som SOF/ACP e muitos USB)
+    # ALSA UCM profiles (PipeWire needs them for SOF/ACP sound and many USB devices)
     rm -rf /usr/share/alsa/ucm2
     cp -a ucm2 /usr/share/alsa/
 }
@@ -75,13 +75,13 @@ p_bluez() {
     ln -svf ../libexec/bluetooth/bluetoothd /usr/sbin
     install -v -dm555 /etc/bluetooth
     install -v -m644 src/main.conf /etc/bluetooth/main.conf
-    # o adaptador liga-se sozinho no arranque e depois de suspender
+    # the adapter powers on by itself at boot and after suspend
     sed -i -e 's/^#\?AutoEnable *=.*/AutoEnable=true/' /etc/bluetooth/main.conf
     grep -q '^AutoEnable=true' /etc/bluetooth/main.conf || sed -i '/^\[Policy\]/a AutoEnable=true' /etc/bluetooth/main.conf
     systemctl enable bluetooth
 }
 
-# ---------------------------------------------------------------- sistemas de ficheiros
+# ---------------------------------------------------------------- filesystems
 p_lzo() {
     ./configure --prefix=/usr --enable-shared --disable-static
     make
@@ -93,7 +93,7 @@ p_btrfs() {
     make install
 }
 p_ntfs3g() {
-    # só as ferramentas (mkntfs, ntfsfix, ...); montar é com o driver ntfs3 do kernel
+    # tools only (mkntfs, ntfsfix, ...); mounting uses the kernel's ntfs3 driver
     ./autogen.sh
     ./configure --prefix=/usr --disable-static --with-fuse=internal
     make
@@ -105,7 +105,7 @@ p_exfat() {
     make install
 }
 
-# ---------------------------------------------------------------- discos: LUKS, udisks2, gvfs
+# ---------------------------------------------------------------- disks: LUKS, udisks2, gvfs
 p_libaio() {
     sed -i '/install.*libaio.a/s/^/#/' src/Makefile
     make
@@ -131,7 +131,7 @@ p_cryptsetup() {
     make install
 }
 p_bytesize() {
-    # sem o bscalc (é a única coisa que pede o Pygments)
+    # no bscalc (it is the only thing that needs Pygments)
     ./configure --prefix=/usr --without-tools
     make
     make install
@@ -157,7 +157,7 @@ p_udisks() {
                 --enable-available-modules --disable-man --disable-gtk-doc
     make
     make install
-    # NTFS com o driver do kernel (ntfs3); utilizadores do grupo wheel montam sem senha
+    # NTFS with the kernel driver (ntfs3); wheel group users mount without a password
     install -dm755 /etc/udisks2
     cat > /etc/udisks2/mount_options.conf << "EOF"
 [defaults]
@@ -194,7 +194,7 @@ p_poppler() {
     make -C poppler-data-0.4.12 prefix=/usr install
 }
 p_exempi() {
-    # só a biblioteca (os testes pedem o Boost)
+    # library only (the tests need Boost)
     ./configure --prefix=/usr --disable-static --enable-unittest=no
     make
     make install
@@ -206,20 +206,20 @@ p_papers() {
     glib-compile-schemas /usr/share/glib-2.0/schemas
 }
 
-# ---------------------------------------------------------------- energia e teclas
+# ---------------------------------------------------------------- power and keys
 p_ppd() {
     mbuild -D gtk_doc=false -D tests=false -D manpage=disabled -D pylint=disabled -D bashcomp=disabled
     systemctl enable power-profiles-daemon
 }
 p_brightnessctl() {
-    # pelo logind (sem setuid nem regras udev): quem tem a sessão ativa muda o brilho
+    # through logind (no setuid or udev rules): whoever has the active session changes the brightness
     make ENABLE_SYSTEMD=1
     make ENABLE_SYSTEMD=1 PREFIX=/usr install
 }
 p_playerctl() { mbuild -D gtk-doc=false -D introspection=false -D bash-completions=true; }
 p_wlclip() { mbuild -D fishcompletiondir=no; }
 
-# ---------------------------------------------------------------- ferramentas
+# ---------------------------------------------------------------- tools
 p_zip() {
     make -f unix/Makefile generic CC="gcc -std=gnu89"
     make prefix=/usr MANDIR=/usr/share/man/man1 -f unix/Makefile install
@@ -241,7 +241,7 @@ p_nano() {
     ./configure --prefix=/usr --sysconfdir=/etc --enable-utf8
     make
     make install
-    # realce de sintaxe e números de linha por omissão
+    # syntax highlighting and line numbers by default
     cat > /etc/nanorc << "EOF"
 include "/usr/share/nano/*.nanorc"
 set linenumbers
@@ -288,10 +288,10 @@ p_bashcomp() {
     make install
 }
 
-# ---------------------------------------------------------------- passos sem tarball
+# ---------------------------------------------------------------- steps without a tarball
 s_emoji() {
     install -vDm644 $SRC/$B/NotoColorEmoji-2.051.ttf /usr/share/fonts/noto-emoji/NotoColorEmoji.ttf
-    # emojis a cores como recurso de todas as letras (sans, serif e mono)
+    # colour emoji as a fallback for every font (sans, serif and mono)
     cat > /etc/fonts/conf.d/60-nexora-emoji.conf << "EOF"
 <?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
@@ -306,10 +306,10 @@ EOF
 }
 
 s_zram() {
-    # swap comprimida em RAM: metade da memória (máx. 8 GB), zstd, prioridade acima de qualquer swap em disco
+    # compressed swap in RAM: half the memory (max 8 GB), zstd, priority above any disk swap
     cat > /usr/sbin/nexora-zram << "EOF"
 #!/bin/sh
-# nexora-zram start|stop — swap em zram (Nexora)
+# nexora-zram start|stop — zram swap (Nexora)
 case "$1" in
 start)
     modprobe zram || exit 0
@@ -344,7 +344,7 @@ ExecStop=/usr/sbin/nexora-zram stop
 [Install]
 WantedBy=swap.target
 EOF
-    # a RAM rende mais com zram: troca cedo, sem ler páginas à frente
+    # RAM goes further with zram: swap early, no read-ahead
     cat > /etc/sysctl.d/90-nexora-zram.conf << "EOF"
 vm.swappiness = 150
 vm.page-cluster = 0
@@ -353,7 +353,7 @@ EOF
 }
 
 s_shell() {
-    # completação no bash (só para shells interativas; o /etc/bashrc é lido por todas)
+    # bash completion (interactive shells only; /etc/bashrc is read by all of them)
     if ! grep -q bash_completion /etc/bashrc; then
         sed -i '/^# End \/etc\/bashrc/d' /etc/bashrc
         cat >> /etc/bashrc << "EOF2"
@@ -361,17 +361,17 @@ s_shell() {
 # End /etc/bashrc
 EOF2
     fi
-    # fastfetch com o logótipo da Nexora
+    # fastfetch with the Nexora logo
     install -vDm644 $F/fastfetch/logo.txt /usr/share/nexora/fastfetch-logo.txt
     install -vDm644 $F/fastfetch/config.jsonc /etc/xdg/fastfetch/config.jsonc
     fastfetch --config /etc/xdg/fastfetch/config.jsonc --pipe > /dev/null
 }
 
 s_flow() {
-    # app Definições (Bluetooth e Energia), barra/painel rápido e teclas de brilho/multimédia
+    # Settings app (Bluetooth and Power), bar/quick panel and brightness/media keys
     install -vm755 $F/settings/nexora-settings /usr/bin/nexora-settings
     install -vm755 $F/bin/nexora-flow-start $F/bin/nexora-flow-status $F/bin/nexora-flow-power /usr/bin/
-    # ícones dos modos de energia em branco para o painel rápido (os simbólicos vêm cinzentos)
+    # white power mode icons for the quick panel (the symbolic ones are grey)
     install -dm755 /usr/share/nexora-flow/icons
     for p in balanced power-saver performance; do
         sed 's/color:#444444/color:#ffffff/' \

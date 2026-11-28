@@ -1,6 +1,6 @@
 #!/bin/bash
-# Fase D (dentro do chroot, como root): toques da Nexora por cima do Xfce.
-#   loader SVG do gdk-pixbuf, wallpaper da Nexora (desktop + login), screenshooter.
+# Phase D (inside the chroot, as root): Nexora touches on top of Xfce.
+#   gdk-pixbuf SVG loader, Nexora wallpaper (desktop + login), screenshooter.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 P=/sources/blfs
@@ -8,7 +8,7 @@ WP=/usr/share/backgrounds/nexora/nexora-wallpaper.png
 export PATH=/opt/rustc/bin:$PATH
 
 mbuild() {
-    # pasta própria (há tarballs que já trazem uma pasta build/) e sem && (o set -e não apanha)
+    # own build dir (some tarballs already ship a build/ dir) and no && (set -e does not catch it)
     mkdir nx-build
     cd nx-build
     meson setup .. --prefix=/usr --buildtype=release "$@"
@@ -17,8 +17,8 @@ mbuild() {
 }
 
 p_rsvgloader() {
-    # o librsvg 2.62 traz o loader SVG do gdk-pixbuf desligado por defeito;
-    # sem ele o wallpaper do Xfce (SVG) fica preto e há ícones que não aparecem
+    # librsvg 2.62 ships the gdk-pixbuf SVG loader disabled by default;
+    # without it the Xfce wallpaper (SVG) is black and some icons do not show up
     sed -e "/OUTDIR/s|,| / 'librsvg-2.62.3', '--no-namespace-dir',|" \
         -e '/output/s|Rsvg-2.0|librsvg-2.62.3|' -i doc/meson.build
     mbuild -D docs=disabled -D vala=disabled -D tests=false -D pixbuf-loader=enabled
@@ -47,8 +47,8 @@ s_greeter() {
 }
 
 s_display() {
-    # o QEMU (janela GTK) anuncia 640x480 ao início; a Nexora escolhe 1920x1080 na VM.
-    # Em hardware real não há saída Virtual-1 e o script não faz nada.
+    # QEMU (GTK window) announces 640x480 at first; Nexora picks 1920x1080 in the VM.
+    # On real hardware there is no Virtual-1 output and the script does nothing.
     cat > /usr/bin/nexora-display-setup << "EOF"
 #!/bin/sh
 if xrandr | grep -q "^Virtual-1 connected"; then

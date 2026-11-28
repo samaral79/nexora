@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prepara a sessão live da Nexora no arranque (só no live; o instalador não a copia).
+# Prepares the Nexora live session at boot (live only; the installer does not copy it).
 set -u
 U=nexora
 getent group autologin >/dev/null || groupadd -r autologin
@@ -15,7 +15,7 @@ autologin-user=$U
 autologin-user-timeout=0
 autologin-session=xfce
 CONF
-# instalador: no menu, no ambiente de trabalho e a abrir sozinho
+# installer: in the menu, on the desktop and opening by itself
 H=/home/$U
 install -m644 /usr/lib/nexora/nexora-installer.desktop /usr/share/applications/nexora-installer.desktop
 install -dm755 $H/Desktop $H/.config/autostart

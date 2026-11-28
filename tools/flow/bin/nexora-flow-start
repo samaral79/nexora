@@ -1,26 +1,26 @@
 #!/bin/sh
-# Arranca a shell do Nexora Flow dentro do niri: fundo, notificações, barra e doca.
-# As cópias pessoais em ~/.config (eww, mako) ganham às do sistema.
+# Starts the Nexora Flow shell inside niri: wallpaper, notifications, bar and dock.
+# Personal copies in ~/.config (eww, mako) take precedence over the system ones.
 S=/usr/share/nexora-flow
 EWW=$S/eww;  [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/eww/eww.yuck" ] && EWW="${XDG_CONFIG_HOME:-$HOME/.config}/eww"
 MAKO=$S/mako.conf; [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/mako/config" ] && MAKO="${XDG_CONFIG_HOME:-$HOME/.config}/mako/config"
 
-# apps X11 (Steam, jogos, Wine): o niri põe o DISPLAY do xwayland-satellite; as apps lançadas
-# pelo D-Bus/systemd (Flatpak, portais) também precisam dele
+# X11 apps (Steam, games, Wine): niri sets xwayland-satellite's DISPLAY; apps launched
+# through D-Bus/systemd (Flatpak, portals) need it too
 [ -n "$DISPLAY" ] && dbus-update-activation-environment --systemd DISPLAY >/dev/null 2>&1
 
-# pastas pessoais (Documentos, Transferências, ...) no idioma da sessão; não mexe nas que já existem
+# home folders (Documents, Downloads, ...) in the session language; leaves existing ones alone
 xdg-user-dirs-update >/dev/null 2>&1
 
-# fundo escolhido na app Definições (~/.config/nexora/wallpaper)
+# wallpaper chosen in the Settings app (~/.config/nexora/wallpaper)
 WALL=/usr/share/backgrounds/nexora/nexora-aurora.png
 W=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/nexora/wallpaper" 2>/dev/null); [ -f "$W" ] && WALL=$W
 swaybg -m fill -i "$WALL" >/dev/null 2>&1 &
 mako -c "$MAKO" >/dev/null 2>&1 &
-# bloqueio e ecrã apagado quando o PC fica parado (tempos nas Definições → Power)
+# lock and blank the screen when the PC is idle (timeouts in Settings → Power)
 nexora-idle start >/dev/null 2>&1 &
-# a barra e a doca são Wayland (layer-shell): nada de X11 mesmo com o DISPLAY do xwayland-satellite.
-# Espera pelo daemon antes de abrir as janelas (sem isto, às vezes abriam duas vezes).
+# the bar and dock are Wayland (layer-shell): no X11 even with xwayland-satellite's DISPLAY.
+# Wait for the daemon before opening the windows (without this they sometimes opened twice).
 export GDK_BACKEND=wayland
 eww -c "$EWW" daemon
 for i in $(seq 50); do eww -c "$EWW" ping >/dev/null 2>&1 && break; sleep 0.1; done

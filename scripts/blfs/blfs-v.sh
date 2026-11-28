@@ -1,13 +1,13 @@
 #!/bin/bash
-# Fase V (dentro do chroot, como root): desempenho geral.
-#   Kernel: a raiz é uma imagem squashfs, por isso a descompressão passa a usar todos os núcleos
-#   e a escrever direto na cache de páginas (antes era um só descompressor para o sistema todo);
-#   MGLRU (gestão de memória do Chrome OS/Android, menos engasgos com pouca RAM); schedutil por
-#   omissão (o acpi-cpufreq ficava preso no "userspace"); /proc/config.gz. Os módulos abertos da
-#   NVIDIA são recompilados na mesma árvore.
-#   Sistema: zram fora do caminho crítico do arranque, TRIM semanal dos SSD, systemd-oomd a
-#   proteger a sessão quando a memória acaba (como no Fedora), hwdb gerado na imagem, sem os
-#   watchdogs de hardware (como no CachyOS) e sem os erros do tmpfiles na raiz só de leitura.
+# Phase V (inside the chroot, as root): general performance.
+#   Kernel: the root is a squashfs image, so decompression now uses every core
+#   and writes straight into the page cache (before, there was a single decompressor for the whole system);
+#   MGLRU (Chrome OS/Android memory management, fewer stalls with little RAM); schedutil by
+#   default (acpi-cpufreq got stuck on "userspace"); /proc/config.gz. The NVIDIA open
+#   modules are rebuilt against the same tree.
+#   System: zram off the critical boot path, weekly SSD TRIM, systemd-oomd
+#   protecting the session when memory runs out (as on Fedora), hwdb generated in the image, no
+#   hardware watchdogs (as on CachyOS) and no tmpfiles errors on the read-only root.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 N=$(dirname "$0")
@@ -29,11 +29,11 @@ p_kernel() {
     [ "$(make -s kernelrelease)" = "$kver" ] || { echo "kernelrelease não bate com $kver"; exit 1; }
     make
     [ -s Module.symvers ]
-    # módulos da NVIDIA contra esta árvore (o modpost precisa do Module.symvers dela)
+    # NVIDIA modules against this tree (modpost needs its Module.symvers)
     rm -rf $w && mkdir -p $w
     tar -xf $SRC/$B/open-gpu-kernel-modules-$NV.tar.gz -C $w
     make -C $w/open-gpu-kernel-modules-$NV modules SYSSRC=$PWD SYSOUT=$PWD
-    # só agora se troca o que está instalado
+    # only now is the installed kernel swapped
     rm -rf /usr/lib/modules/$kver
     make modules_install
     make -C $w/open-gpu-kernel-modules-$NV modules_install SYSSRC=$PWD SYSOUT=$PWD \
@@ -47,7 +47,7 @@ p_kernel() {
 }
 
 s_perf() {
-    # zram: liga-se em paralelo com o resto do arranque (estava no caminho crítico, ~1,2 s)
+    # zram: starts in parallel with the rest of boot (it was on the critical path, ~1.2 s)
     cat > /usr/lib/systemd/system/nexora-zram.service << "EOF"
 [Unit]
 Description=Swap comprimida em RAM (zram)
@@ -69,11 +69,11 @@ EOF
     rm -f /etc/systemd/system/swap.target.wants/nexora-zram.service
     systemctl enable nexora-zram
 
-    # TRIM semanal (SSD/NVMe mantêm a velocidade de escrita)
+    # weekly TRIM (SSD/NVMe keep their write speed)
     systemctl enable fstrim.timer
 
-    # systemd-oomd: com a memória esgotada mata a app que a está a comer em vez de congelar o PC
-    # (valores do Fedora: pressão de memória acima de 50% durante 20 s, ou swap acima de 90%)
+    # systemd-oomd: when memory runs out it kills the app eating it instead of freezing the PC
+    # (Fedora's values: memory pressure above 50% for 20 s, or swap above 90%)
     install -dm755 /usr/lib/systemd/system/-.slice.d /usr/lib/systemd/system/user@.service.d \
         /usr/lib/systemd/oomd.conf.d
     cat > /usr/lib/systemd/system/-.slice.d/10-oomd-root-slice-defaults.conf << "EOF"
@@ -91,19 +91,19 @@ DefaultMemoryPressureDurationSec=20s
 EOF
     systemctl enable systemd-oomd.service
 
-    # sem watchdogs de hardware: ninguém os usa num PC e acordam o CPU (CachyOS)
+    # no hardware watchdogs: nobody uses them on a PC and they wake the CPU (CachyOS)
     cat > /usr/lib/modprobe.d/nexora-watchdog.conf << "EOF"
 blacklist iTCO_wdt
 blacklist iTCO_vendor_support
 blacklist sp5100_tco
 EOF
 
-    # base de dados do hardware dentro da imagem (/usr): não se reconstrói no arranque
+    # hardware database inside the image (/usr): not rebuilt at boot
     systemd-hwdb update --usr
     rm -f /etc/udev/hwdb.bin
     [ -s /usr/lib/udev/hwdb.bin ]
 
-    # tmpfiles: a raiz é só de leitura e /home, /srv e /root são ligações para /var
+    # tmpfiles: the root is read-only and /home, /srv and /root are links to /var
     install -dm755 /etc/tmpfiles.d
     : > /etc/tmpfiles.d/root.conf
     : > /etc/tmpfiles.d/home.conf

@@ -1,8 +1,8 @@
 #!/bin/bash
-# Fase G (dentro do chroot, como root): hardware real e visual moderno.
-#   linux-firmware (sem blobs de servidor/ARM), NetworkManager + Wi-Fi + applet,
-#   tema Colloid recolorido (azul-noite + ciano Nexora), ícones Papirus, cursor Bibata,
-#   barra em cima + doca em baixo (docklike), wallpaper aurora.
+# Phase G (inside the chroot, as root): real hardware and a modern look.
+#   linux-firmware (no server/ARM blobs), NetworkManager + Wi-Fi + applet,
+#   recoloured Colloid theme (midnight blue + Nexora cyan), Papirus icons, Bibata cursor,
+#   top bar + bottom dock (docklike), aurora wallpaper.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 P=/sources/blfs
@@ -10,7 +10,7 @@ X=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml
 ACCENT="#22b8cf"
 
 mbuild() {
-    # pasta própria (há tarballs que já trazem uma pasta build/) e sem && (o set -e não apanha)
+    # own build dir (some tarballs already ship a build/ dir) and no && (set -e does not catch it)
     mkdir nx-build
     cd nx-build
     meson setup .. --prefix=/usr --buildtype=release "$@"
@@ -23,7 +23,7 @@ abuild() { ./configure --prefix=/usr "$@"; make; make install; }
 p_firmware() {
     rm -rf /usr/lib/firmware.new
     ./copy-firmware.sh --zstd /usr/lib/firmware.new
-    # blobs de servidores, redes de datacenter e SoCs ARM: não servem num PC
+    # server, datacenter network and ARM SoC blobs: useless on a PC
     for d in netronome mellanox liquidio qed cxgb4 dpaa2 cavium qcom mrvl/prestera \
              bnx2x qlogic ql2* mediatek/mt8* imx meson amlogic; do
         rm -rf /usr/lib/firmware.new/$d
@@ -35,7 +35,7 @@ p_firmware() {
     du -sh /usr/lib/firmware
 }
 
-# ---------------------------------------------------------------- rede
+# ---------------------------------------------------------------- network
 p_libndp() { abuild --sysconfdir=/etc --localstatedir=/var --disable-static; }
 p_libnl()  { abuild --sysconfdir=/etc --disable-static; }
 p_wpa() {
@@ -91,7 +91,7 @@ p_nm() {
 plugins=keyfile
 EOF
     printf '[main]\nauth-polkit=true\n' > /etc/NetworkManager/conf.d/polkit.conf
-    # quem está nos grupos wheel/netdev gere a rede sem pedir senha
+    # members of the wheel/netdev groups manage the network without a password
     groupadd -fg 86 netdev
     mkdir -p /usr/share/polkit-1/rules.d
     cat > /usr/share/polkit-1/rules.d/org.freedesktop.NetworkManager.rules << "EOF"
@@ -102,7 +102,7 @@ polkit.addRule(function(action, subject) {
     }
 });
 EOF
-    # o NetworkManager passa a gerir a rede (o networkd sai de cena; o resolved fica para DNS)
+    # NetworkManager takes over the network (networkd steps aside; resolved stays for DNS)
     systemctl disable systemd-networkd systemd-networkd.socket systemd-networkd-wait-online 2>/dev/null || true
     rm -f /etc/systemd/network/10-eth-dhcp.network
     systemctl enable NetworkManager
@@ -119,7 +119,7 @@ p_nmapplet() { mbuild -D appindicator=no -D selinux=false -D team=false -D wwan=
 
 # ---------------------------------------------------------------- visual
 p_colloid() {
-    # acento teal -> ciano Nexora; cinzentos escuros -> azul-noite
+    # teal accent -> Nexora cyan; dark greys -> midnight blue
     sed -i -e "s/^\$teal-light: .*/\$teal-light: $ACCENT;/" -e 's/^\$teal-dark: .*/$teal-dark: #1497ab;/' \
         -e 's/^\$grey-550: .*/$grey-550: #4a5a6a;/' -e 's/^\$grey-600: .*/$grey-600: #3a4856;/' \
         -e 's/^\$grey-650: .*/$grey-650: #263442;/' -e 's/^\$grey-700: .*/$grey-700: #1a2530;/' \
@@ -137,8 +137,8 @@ p_colloid() {
     done
     sed -i -e 's/^Name=.*/Name=Nexora/' -e 's/^GtkTheme=.*/GtkTheme=Nexora/' -e 's/^MetacityTheme=.*/MetacityTheme=Nexora/' \
         Nexora/index.theme
-    # doca em cápsula: o painel fica transparente (cor com alfa 0) e a caixa do docklike é que
-    # tem fundo, borda e cantos redondos. Vai para gtk.css e gtk-dark.css (o painel usa o escuro).
+    # pill-shaped dock: the panel is transparent (colour with alpha 0) and only the docklike box
+    # has a background, border and rounded corners. Goes into gtk.css and gtk-dark.css (the panel uses dark).
     for f in Nexora/gtk-3.0/gtk.css Nexora/gtk-3.0/gtk-dark.css; do
         cat >> $f << "EOF"
 
@@ -154,7 +154,7 @@ EOF
 p_papirus() {
     rm -rf /usr/share/icons/Papirus /usr/share/icons/Papirus-Dark /usr/share/icons/Papirus-Light /usr/share/icons/ePapirus*
     cp -a Papirus Papirus-Dark /usr/share/icons/
-    # pastas ciano (o papirus-folders troca os symlinks das pastas)
+    # cyan folders (papirus-folders swaps the folder symlinks)
     tar -xf $P/papirus-folders-1.14.0.tar.gz
     bash papirus-folders-1.14.0/papirus-folders -C cyan --theme Papirus-Dark -o || true
     bash papirus-folders-1.14.0/papirus-folders -C cyan --theme Papirus -o || true
@@ -170,7 +170,7 @@ s_cursor() {
 p_docklike() { mbuild; }
 s_wallpaper() {
     install -vDm644 $P/nexora-aurora.png /usr/share/backgrounds/nexora/nexora-aurora.png
-    # o fundo por omissão do xfdesktop aponta para nexora-wallpaper.png: passa a ser a aurora
+    # xfdesktop's default background points to nexora-wallpaper.png: it becomes the aurora
     ln -sfv nexora-aurora.png /usr/share/backgrounds/nexora/nexora-wallpaper.png 2>/dev/null || true
     install -vDm644 $P/nexora-wallpaper.png /usr/share/backgrounds/nexora/nexora-logo.png
 }
@@ -248,7 +248,7 @@ EOF
   <property name="initial-opacity" type="double" value="0.96"/>
 </channel>
 EOF
-    # barra fina em cima + doca centrada em baixo
+    # thin top bar + centred bottom dock
     local panel
     panel=$(cat << "EOF"
 <?xml version="1.0" encoding="UTF-8"?>
@@ -366,7 +366,7 @@ showPreviews=true
 forceIconSize=true
 iconSize=42
 EOF
-    # terminal com fundo ligeiramente translúcido
+    # terminal with a slightly translucent background
     sed -i 's|</channel>|  <property name="background-mode" type="string" value="TERMINAL_BACKGROUND_TRANSPARENT"/>\n  <property name="background-darkness" type="double" value="0.90"/>\n</channel>|' \
         $X/xfce4-terminal.xml
     grep -q background-mode $X/xfce4-terminal.xml
@@ -384,7 +384,7 @@ indicators = ~host;~spacer;~clock;~spacer;~session;~power
 clock-format = %a %d %b   %H:%M
 position = 82%,center 50%,center
 EOF
-    # o applet da rede arranca com a sessão (já traz .desktop em /etc/xdg/autostart)
+    # the network applet starts with the session (it already ships a .desktop in /etc/xdg/autostart)
     ls /etc/xdg/autostart/nm-applet.desktop
 }
 

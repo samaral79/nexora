@@ -1,11 +1,11 @@
 #!/bin/bash
-# Nexora (base CachyOS): gera a ISO live/instaladora num contentor CachyOS.
-#   1. compila os pacotes da Nexora (cachy/pkgs) para um repositório local "nexora"
-#   2. junta os pacotes que o instalador usa sem rede (Limine, snapper)
-#   3. mkarchiso com o perfil cachy/iso
-# Uso: ./cachy/build.sh [--dev-key]      (no Fedora, como utilizador do grupo docker)
-#   --dev-key  ISO de TESTE: a chave SSH do projeto entra no root do live (nunca publicar)
-# Resultado: cachy-out/nexora-<data>-x86_64.iso
+# Nexora (CachyOS base): builds the live/installer ISO in a CachyOS container.
+#   1. builds the Nexora packages (cachy/pkgs) into a local "nexora" repository
+#   2. gathers the packages the installer uses offline (Limine, snapper)
+#   3. mkarchiso with the cachy/iso profile
+# Usage: ./cachy/build.sh [--dev-key]      (on Fedora, as a user in the docker group)
+#   --dev-key  TEST ISO: the project SSH key goes into the live root account (never publish)
+# Output: cachy-out/nexora-<date>-x86_64.iso
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 PROJ=$(cd "$HERE/.." && pwd)
@@ -15,7 +15,7 @@ IMAGE=docker.io/cachyos/cachyos:latest
 mkdir -p "$PROJ/cachy-cache/pkg" "$PROJ/cachy-out"
 
 docker pull -q $IMAGE >/dev/null
-# privilegiado: o mkarchiso monta sistemas de ficheiros e faz chroot
+# privileged: mkarchiso mounts filesystems and chroots
 docker run --rm --privileged \
     -v "$PROJ":/proj:ro \
     -v "$PROJ/cachy-cache/pkg":/var/cache/pacman/pkg \

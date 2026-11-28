@@ -1,7 +1,7 @@
-// Nexora Flow — configuração do niri (do sistema).
-// Para personalizar: cp /etc/niri/config.kdl ~/.config/niri/config.kdl e edita essa cópia
-// (a app Definições faz isso sozinha e guarda as escolhas num bloco no fim).
-// As janelas vivem numa fita horizontal: Super+roda ou Super+setas para deslizar.
+// Nexora Flow — niri configuration (system-wide).
+// To customise: cp /etc/niri/config.kdl ~/.config/niri/config.kdl and edit that copy
+// (the Settings app does this by itself and saves its choices in a block at the end).
+// Windows live on a horizontal strip: Super+wheel or Super+arrows to scroll.
 
 input {
     keyboard {
@@ -16,13 +16,13 @@ input {
         dwt
     }
     focus-follows-mouse max-scroll-amount="0%"
-    // o botão de ligar desliga o PC (logind), como nas outras distros; o niri suspendia
+    // the power button shuts the PC down (logind), as in other distros; niri used to suspend
     disable-power-key-handling
 }
 
 layout {
     gaps 14
-    // transparente: o fundo da Nexora (swaybg) vê-se atrás das janelas e na vista geral
+    // transparent: the Nexora wallpaper (swaybg) shows behind the windows and in the overview
     background-color "transparent"
     center-focused-column "on-overflow"
     always-center-single-column
@@ -35,7 +35,7 @@ layout {
     }
     default-column-width { proportion 0.5; }
 
-    // o anel do foco é o "brilho" Nexora: ciano para violeta
+    // the focus ring is the Nexora "glow": cyan to violet
     focus-ring {
         width 3
         active-gradient from="#22b8cf" to="#7b5cff" angle=45 relative-to="workspace-view"
@@ -79,10 +79,10 @@ environment {
     ELECTRON_OZONE_PLATFORM_HINT "auto"
 }
 
-// barra, doca, notificações e fundo da Nexora
+// Nexora bar, dock, notifications and wallpaper
 spawn-at-startup "nexora-flow-start"
 
-// cantos arredondados em todas as janelas
+// rounded corners on every window
 window-rule {
     geometry-corner-radius 14
     clip-to-geometry true
@@ -92,7 +92,7 @@ window-rule {
     open-floating true
 }
 
-// o fundo aparece também na vista geral (Super+O)
+// the wallpaper also shows in the overview (Super+O)
 layer-rule {
     match namespace="^wallpaper$"
     place-within-backdrop true
@@ -110,7 +110,7 @@ binds {
     Mod+I      hotkey-overlay-title="Settings" { spawn "nexora-settings"; }
     Mod+A      hotkey-overlay-title="Quick settings" { spawn "eww" "-c" "/usr/share/nexora-flow/eww" "open" "--toggle" "quicksettings"; }
 
-    // volume e brilho (teclas multimédia)
+    // volume and brightness (media keys)
     XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"; }
     XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
     XF86AudioMute        allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
@@ -127,7 +127,7 @@ binds {
     Mod+O repeat=false { toggle-overview; }
     Mod+Q repeat=false { close-window; }
 
-    // deslizar pela fita
+    // scroll along the strip
     Mod+Left  { focus-column-left; }
     Mod+Right { focus-column-right; }
     Mod+Down  { focus-window-down; }
@@ -150,7 +150,7 @@ binds {
     Mod+Ctrl+WheelScrollDown { move-column-right; }
     Mod+Ctrl+WheelScrollUp   { move-column-left; }
 
-    // áreas de trabalho (verticais)
+    // workspaces (vertical)
     Mod+Page_Down { focus-workspace-down; }
     Mod+Page_Up   { focus-workspace-up; }
     Mod+Ctrl+Page_Down { move-column-to-workspace-down; }
@@ -166,7 +166,7 @@ binds {
     Mod+Ctrl+4 { move-column-to-workspace 4; }
     Mod+Ctrl+5 { move-column-to-workspace 5; }
 
-    // tamanhos
+    // sizes
     Mod+R { switch-preset-column-width; }
     Mod+F { maximize-column; }
     Mod+Shift+F { fullscreen-window; }

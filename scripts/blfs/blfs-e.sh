@@ -1,8 +1,8 @@
 #!/bin/bash
-# Fase E (dentro do chroot, como root): o Xfce da Nexora "de origem".
-#   tema Nexora / Nexora-Dark (Greybird recolorido com o ciano #22b8cf),
-#   Whisker Menu, fontes Inter + JetBrains Mono, cursores Adwaita,
-#   painel, janelas, terminal e ecrã de login já configurados para utilizadores novos.
+# Phase E (inside the chroot, as root): the Nexora Xfce "out of the box".
+#   Nexora / Nexora-Dark theme (Greybird recoloured with the cyan #22b8cf),
+#   Whisker Menu, Inter + JetBrains Mono fonts, Adwaita cursors,
+#   panel, windows, terminal and login screen already set up for new users.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 P=/sources/blfs
@@ -10,7 +10,7 @@ X=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml
 ACCENT="#22b8cf"
 
 mbuild() {
-    # pasta própria (há tarballs que já trazem uma pasta build/) e sem && (o set -e não apanha)
+    # own build dir (some tarballs already ship a build/ dir) and no && (set -e does not catch it)
     mkdir nx-build
     cd nx-build
     meson setup .. --prefix=/usr --buildtype=release "$@"
@@ -19,7 +19,7 @@ mbuild() {
 }
 unzip_py() { python3 -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$1" "$2"; }
 
-# ---------- ferramentas ----------
+# ---------- tools ----------
 p_sassc() {
     tar -xf $P/libsass-3.6.6.tar.gz
     pushd libsass-3.6.6
@@ -34,9 +34,9 @@ p_sassc() {
     make install
 }
 
-# ---------- tema ----------
+# ---------- theme ----------
 p_theme() {
-    # Greybird com o azul trocado pelo ciano da Nexora (e menos escurecido no modo escuro)
+    # Greybird with the blue swapped for the Nexora cyan (and less darkened in dark mode)
     grep -rlI '#398ee7' . | xargs sed -i "s/#398ee7/$ACCENT/g"
     grep -rlI "darken($ACCENT,20%)" . | xargs -r sed -i "s/darken($ACCENT,20%)/darken($ACCENT,6%)/g"
     grep -rlI '#19B1A2' . | xargs -r sed -i 's/#19B1A2/#22B8CF/g'
@@ -61,7 +61,7 @@ p_whisker() {
     ninja install
 }
 
-# ---------- fontes e cursores ----------
+# ---------- fonts and cursors ----------
 s_fonts() {
     local d; d=$(mktemp -d /sources/fonts-XXXX)
     unzip_py $P/Inter-4.1.zip $d/inter
@@ -74,7 +74,7 @@ s_fonts() {
         install -vm644 $d/jbm/fonts/ttf/JetBrainsMono-$w.ttf /usr/share/fonts/jetbrains-mono/
     done
     rm -rf $d
-    # Inter para a interface, DejaVu como reserva
+    # Inter for the interface, DejaVu as fallback
     cat > /etc/fonts/local.conf << "EOF"
 <?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
@@ -95,7 +95,7 @@ p_cursors() {
     printf '[Icon Theme]\nInherits=Adwaita\n' > /usr/share/icons/default/index.theme
 }
 
-# ---------- configuração por omissão ----------
+# ---------- default configuration ----------
 s_defaults() {
     install -vDm644 $P/nexora-logo.svg /usr/share/icons/hicolor/scalable/apps/nexora.svg
     install -vDm644 $P/nexora-logo.svg /usr/share/pixmaps/nexora.svg
@@ -155,7 +155,7 @@ EOF
   </property>
 </channel>
 EOF
-    # painel único em baixo: menu Nexora | janelas | ... | bandeja, notificações, relógio, sair
+    # single bottom panel: Nexora menu | windows | ... | tray, notifications, clock, log out
     local panel
     panel=$(cat << "EOF"
 <?xml version="1.0" encoding="UTF-8"?>
@@ -251,7 +251,7 @@ EOF
   <property name="scrolling-bar" type="string" value="TERMINAL_SCROLLBAR_NONE"/>
 </channel>
 EOF
-    # ecrã de login
+    # login screen
     cat > /etc/lightdm/lightdm-gtk-greeter.conf << "EOF"
 [greeter]
 background = /usr/share/backgrounds/nexora/nexora-wallpaper.png

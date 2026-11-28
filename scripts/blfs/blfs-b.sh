@@ -1,31 +1,31 @@
 #!/bin/bash
-# BLFS 13.1 fase B (dentro do chroot, como root): Xorg + Mesa (llvmpipe) + pilha GTK3 + Rust/librsvg.
-# Nexora: só X11 (sem Wayland), sem Vulkan nem codecs, LLVM só para o CPU (sem clang).
+# BLFS 13.1 phase B (inside the chroot, as root): Xorg + Mesa (llvmpipe) + GTK3 stack + Rust/librsvg.
+# Nexora: X11 only (no Wayland), no Vulkan or codecs, LLVM for the CPU only (no clang).
 source "$(dirname "$0")/lib.sh"
 B=blfs
-P=/sources/blfs          # patches e ficheiros extra
+P=/sources/blfs          # patches and extra files
 export XORG_PREFIX=/usr
 export XORG_CONFIG="--prefix=$XORG_PREFIX --sysconfdir=/etc --localstatedir=/var --disable-static"
 export PATH=/opt/rustc/bin:$PATH
 
-# meson padrão: mbuild [opções...]
+# standard meson: mbuild [options...]
 mbuild() {
-    # pasta própria (há tarballs que já trazem uma pasta build/) e sem && (o set -e não apanha)
+    # own build dir (some tarballs already ship a build/ dir) and no && (set -e does not catch it)
     mkdir nx-build
     cd nx-build
     meson setup .. --prefix=/usr --buildtype=release "$@"
     ninja
     ninja install
 }
-# autotools padrão: abuild [opções...]
+# standard autotools: abuild [options...]
 abuild() { ./configure --prefix=/usr "$@"; make; make install; }
-# módulo Python: pywheel <nome>
+# Python module: pywheel <name>
 pywheel() {
     pip3 wheel -w dist --no-build-isolation --no-deps --no-cache-dir $PWD
     pip3 install --no-index --find-links dist --no-user "$1"
 }
-# vários tarballs de uma lista md5 (libs/apps/fontes do Xorg)
-xorg_loop() {   # xorg_loop <pasta> <ficheiro md5>
+# several tarballs from an md5 list (Xorg libs/apps/fonts)
+xorg_loop() {   # xorg_loop <dir> <md5 file>
     local dir=$1 md5=$2 work
     work=$(mktemp -d /sources/xorg-XXXX)
     cd "$work"
@@ -54,7 +54,7 @@ xorg_loop() {   # xorg_loop <pasta> <ficheiro md5>
     cd /sources; rm -rf "$work"
 }
 
-# ---------- ambiente Xorg ----------
+# ---------- Xorg environment ----------
 s_xorgenv() {
     cat > /etc/profile.d/xorg.sh << "EOF"
 XORG_PREFIX="/usr"
@@ -83,7 +83,7 @@ p_libpng() { abuild --disable-static; }
 p_freetype() {
     sed -ri "s:.*(AUX_MODULES.*valid):\1:" modules.cfg
     sed -r "s:.*(#.*SUBPIXEL_RENDERING) .*:\1:" -i include/freetype/config/ftoption.h
-    # harfbuzz carregado em runtime: não é preciso recompilar o freetype depois
+    # harfbuzz loaded at runtime: no need to rebuild freetype afterwards
     abuild --disable-static --enable-freetype-config --with-harfbuzz=dynamic
 }
 p_fontconfig() {
@@ -107,7 +107,7 @@ p_llvm() {
     grep -rl '#!.*python$' | xargs sed -i '1s/python$/python3/'
     sed 's/utility/tool/' -i llvm/utils/FileCheck/CMakeLists.txt
     mkdir -v llvm/build && cd llvm/build
-    # Nexora: só o alvo do CPU (llvmpipe + rustc), sem clang/compiler-rt
+    # Nexora: CPU target only (llvmpipe + rustc), no clang/compiler-rt
     CC=gcc CXX=g++ cmake -D CMAKE_INSTALL_PREFIX=/usr \
         -D CMAKE_SKIP_INSTALL_RPATH=ON -D LLVM_ENABLE_FFI=ON \
         -D CMAKE_BUILD_TYPE=Release -D LLVM_BUILD_LLVM_DYLIB=ON \
@@ -116,7 +116,7 @@ p_llvm() {
         -D LLVM_INCLUDE_BENCHMARKS=OFF -D LLVM_INCLUDE_TESTS=OFF \
         -D LLVM_INCLUDE_EXAMPLES=OFF -D LLVM_PARALLEL_LINK_JOBS=2 \
         -W no-author -G Ninja ..
-    # C++ pesado: cada processo come 1-2 GB, com -j16 rebentou a RAM do shrek
+    # heavy C++: each process eats 1-2 GB, -j16 blew up shrek's RAM
     ninja -j8
     ninja install
 }
@@ -127,7 +127,7 @@ p_mesa() {
            -D vulkan-drivers="" -D valgrind=disabled -D libunwind=disabled
 }
 
-# ---------- servidor X ----------
+# ---------- X server ----------
 p_xbitmaps() { ./configure $XORG_CONFIG; make install; }
 s_xorgapps() { xorg_loop xorg-app app-7.md5; rm -f /usr/bin/xkeystone; }
 p_xcursor()  { ./configure --prefix=/usr; make; make install; }
@@ -191,7 +191,7 @@ p_libjpeg() {
     make install
 }
 p_gdkpixbuf() {
-    # Nexora: sem glycin (precisava de bubblewrap e mais Rust) -> loaders clássicos
+    # Nexora: no glycin (it would need bubblewrap and more Rust) -> classic loaders
     mbuild -D png=enabled -D jpeg=enabled -D gif=enabled -D tiff=disabled \
            -D glycin=disabled -D thumbnailer=disabled -D man=false --wrap-mode=nofallback
     gdk-pixbuf-query-loaders --update-cache
@@ -208,7 +208,7 @@ p_gtk3() {
     glib-compile-schemas /usr/share/glib-2.0/schemas
 }
 
-# ---------- Rust + librsvg (ícones SVG) ----------
+# ---------- Rust + librsvg (SVG icons) ----------
 p_rust() {
     mkdir -pv /opt/rustc-1.97.1
     ln -svfn rustc-1.97.1 /opt/rustc

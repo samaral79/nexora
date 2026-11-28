@@ -1,8 +1,8 @@
 #!/bin/sh
-# Escolhe o driver das placas NVIDIA no arranque, antes de o udev carregar módulos.
-#   RTX 20 / GTX 16 em diante (suportadas pelo módulo aberto da NVIDIA) -> driver NVIDIA
-#   placas mais antigas, ou nexora.nvidia=nouveau                       -> nouveau + NVK (Mesa)
-# Forçar: nexora.nvidia=nvidia|nouveau no arranque, ou NVIDIA_DRIVER=... em /etc/nexora/gpu.conf.
+# Picks the driver for NVIDIA cards at boot, before udev loads modules.
+#   RTX 20 / GTX 16 and newer (supported by NVIDIA's open module) -> NVIDIA driver
+#   older cards, or nexora.nvidia=nouveau                       -> nouveau + NVK (Mesa)
+# Force it: nexora.nvidia=nvidia|nouveau at boot, or NVIDIA_DRIVER=... in /etc/nexora/gpu.conf.
 IDS=/usr/share/nexora/nvidia-open-ids
 RUN=/run/modprobe.d/nexora-gpu.conf
 
@@ -12,7 +12,7 @@ mode=${NVIDIA_DRIVER:-$mode}
 for a in $(cat /proc/cmdline); do
     case $a in
         nexora.nvidia=*) mode=${a#*=} ;;
-        nomodeset) exit 0 ;;          # gráficos seguros: nem nvidia nem nouveau
+        nomodeset) exit 0 ;;          # safe graphics: neither nvidia nor nouveau
     esac
 done
 
@@ -27,7 +27,7 @@ for d in /sys/bus/pci/devices/*; do
         use=${use:-nouveau}
     fi
 done
-[ -n "$use" ] || exit 0               # sem NVIDIA: nada a fazer
+[ -n "$use" ] || exit 0               # no NVIDIA: nothing to do
 
 mkdir -p /run/modprobe.d
 if [ "$use" = nvidia ]; then
@@ -40,7 +40,7 @@ if [ "$use" = nvidia ]; then
         rm -f "$RUN"; modprobe -r nvidia_drm nvidia_modeset nvidia 2>/dev/null
     fi
 else
-    # o firmware GSP dá ao nouveau reclocking a sério nas placas Turing em diante
+    # the GSP firmware gives nouveau real reclocking on Turing and newer cards
     echo "options nouveau config=NvGspRm=1" > "$RUN"
     echo "nexora-gpu-select: a usar nouveau + NVK"
 fi

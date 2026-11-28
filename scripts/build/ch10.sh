@@ -1,13 +1,13 @@
 #!/bin/bash
-# LFS 13.1, capítulo 10: fstab, kernel e GRUB (dentro do chroot, como root)
-# O GRUB vai SÓ para a ESP do lfs.img (--removable, sem mexer na NVRAM do PC).
-# Arranque por UEFI na VM (OVMF), sem initramfs: root=PARTUUID=...
+# LFS 13.1, chapter 10: fstab, kernel and GRUB (inside the chroot, as root)
+# GRUB goes ONLY to the lfs.img ESP (--removable, without touching the PC's NVRAM).
+# UEFI boot in the VM (OVMF), no initramfs: root=PARTUUID=...
 source "$(dirname "$0")/lib.sh"
 
 KVER=7.1.8
 KNAME=vmlinuz-$KVER-nexora
 
-# Partições do lfs.img, encontradas pelas labels (nunca pelo nome do disco)
+# lfs.img partitions, found by their labels (never by the disk name)
 ROOTDEV=$(blkid -L lfs-root)
 ESPDEV=$(blkid -L LFS-ESP)
 case "$ROOTDEV$ESPDEV" in */dev/loop*/dev/loop*) ;; *) echo "partições estranhas: $ROOTDEV $ESPDEV"; exit 1;; esac
@@ -30,7 +30,7 @@ p_kernel() {
     make mrproper
     make defconfig
     local c=scripts/config
-    # o que o livro pede
+    # what the book asks for
     $c -d WERROR -e PSI -d PSI_DEFAULT_DISABLED -d IKHEADERS \
        -e CGROUPS -e MEMCG -e CGROUP_SCHED -d RT_GROUP_SCHED -d EXPERT \
        -e RELOCATABLE -e RANDOMIZE_BASE -e STACKPROTECTOR -e STACKPROTECTOR_STRONG \
@@ -44,7 +44,7 @@ p_kernel() {
     # UEFI
     $c -e EFI -e EFI_STUB -e EFI_PARTITION -e VFAT_FS -e EFIVAR_FS \
        -e NLS_CODEPAGE_437 -e NLS_ISO8859_1
-    # Nexora: correr bem em VM (KVM/QEMU) sem initramfs -> tudo built-in
+    # Nexora: run well in a VM (KVM/QEMU) without initramfs -> everything built-in
     $c --set-str LOCALVERSION "-nexora" -d LOCALVERSION_AUTO \
        -e HYPERVISOR_GUEST -e PARAVIRT -e KVM_GUEST \
        -e VIRTIO -e VIRTIO_MENU -e VIRTIO_PCI -e VIRTIO_BLK -e VIRTIO_NET \
@@ -53,17 +53,17 @@ p_kernel() {
        -e BLK_DEV_NVME -e EXT4_FS -e EXT4_FS_POSIX_ACL -e EXT4_FS_SECURITY \
        -e SERIAL_8250 -e SERIAL_8250_CONSOLE \
        -e AUTOFS_FS -e FANOTIFY -e SECCOMP -e BPF_SYSCALL -e CGROUP_BPF
-    # BLFS: llvmpipe precisa de VGEM; polkit/upower de user namespaces; libinput de evdev
+    # BLFS: llvmpipe needs VGEM; polkit/upower need user namespaces; libinput needs evdev
     $c -e DRM_VGEM -e NAMESPACES -e USER_NS -e INPUT_EVDEV -e INPUT_UINPUT \
        -e SND -e SND_HDA_INTEL -e SND_HDA_CODEC_GENERIC -e HID_GENERIC -e USB_HID
-    # live/ISO e instalação em hardware real: tudo built-in (o initramfs não carrega módulos)
+    # live/ISO and install on real hardware: everything built-in (the initramfs does not load modules)
     $c -e BLK_DEV_INITRD -e RD_ZSTD -e SQUASHFS -e SQUASHFS_XZ -e SQUASHFS_ZSTD -e SQUASHFS_XATTR \
        -e OVERLAY_FS -e ISO9660_FS -e JOLIET -e ZISOFS -e BLK_DEV_LOOP -e BLK_DEV_SR \
        -e ATA -e SATA_AHCI -e ATA_PIIX -e BLK_DEV_SD -e SCSI \
        -e USB_STORAGE -e USB_UAS -e USB_XHCI_HCD -e USB_EHCI_HCD -e USB_OHCI_HCD -e USB_UHCI_HCD \
        -e MMC -e MMC_SDHCI -e MMC_SDHCI_PCI -e MMC_BLOCK \
        -e FB_EFI -e SYSFB_SIMPLEFB -e DRM_SIMPLEDRM
-    # hardware real (módulos; o firmware vem do linux-firmware, comprimido em zstd)
+    # real hardware (modules; firmware comes from linux-firmware, zstd-compressed)
     $c -e FW_LOADER -e FW_LOADER_COMPRESS -e FW_LOADER_COMPRESS_ZSTD -e FW_LOADER_COMPRESS_XZ \
        -m ACPI_VIDEO -e BACKLIGHT_CLASS_DEVICE \
        -m DRM_AMDGPU -e DRM_AMDGPU_SI -e DRM_AMDGPU_CIK -e DRM_AMD_DC -m DRM_RADEON \
@@ -79,15 +79,15 @@ p_kernel() {
        -m BT -m BT_HCIBTUSB -e BT_HCIBTUSB_RTL -e BT_HCIBTUSB_MTK \
        -m SND_HDA_CODEC_REALTEK -m SND_HDA_CODEC_HDMI -m SND_HDA_CODEC_CONEXANT \
        -m I2C_HID_ACPI -m HID_MULTITOUCH -m INPUT_TOUCHSCREEN
-    # Flatpak/portais (FUSE), GTK4 (udmabuf), som USB e codecs HDA comuns
+    # Flatpak/portals (FUSE), GTK4 (udmabuf), USB sound and common HDA codecs
     $c -e FUSE_FS -m CUSE -e UDMABUF -m SND_USB_AUDIO -m SND_HDA_CODEC_ANALOG \
        -m SND_HDA_CODEC_CIRRUS -m SND_HDA_CODEC_VIA -m SND_HDA_CODEC_CA0132
-    # portáteis, discos, Bluetooth, jogos, som SOF... (o mesmo que a fase Q)
+    # laptops, disks, Bluetooth, gaming, SOF sound... (the same as phase Q)
     source "$(dirname "${BASH_SOURCE[0]}")/kernel-extra.sh"
     kcfg_extra
     make olddefconfig
     kcfg_check
-    # confirmar que o essencial ficou mesmo ligado
+    # check that the essentials really ended up enabled
     for o in FW_LOADER_COMPRESS_ZSTD SQUASHFS OVERLAY_FS ISO9660_FS BLK_DEV_LOOP BLK_DEV_SR USB_STORAGE SATA_AHCI BLK_DEV_INITRD DRM_VGEM USER_NS INPUT_EVDEV DEVTMPFS DEVTMPFS_MOUNT EFI_STUB VIRTIO_BLK VIRTIO_PCI EXT4_FS VFAT_FS EFI_PARTITION CGROUPS FUSE_FS UDMABUF; do
         grep -qx "CONFIG_$o=y" .config || { echo "CONFIG_$o não ficou =y"; exit 1; }
     done
@@ -108,7 +108,7 @@ EOF
 s_grub() {
     mountpoint -q /boot/efi
     [ -f /boot/$KNAME ]
-    # só ficheiros na ESP do lfs.img; --no-nvram = não toca nas entradas UEFI do PC
+    # only files on the lfs.img ESP; --no-nvram = does not touch the PC's UEFI entries
     grub-install --target=x86_64-efi --efi-directory=/boot/efi \
                  --boot-directory=/boot --removable --no-nvram
     [ -f /boot/efi/EFI/BOOT/BOOTX64.EFI ]

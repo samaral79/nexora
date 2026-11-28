@@ -1,12 +1,12 @@
 #!/bin/bash
-# BLFS 13.1 fase C (dentro do chroot, como root): Xfce 4.20 + apps + LightDM + utilizador lori.
+# BLFS 13.1 phase C (inside the chroot, as root): Xfce 4.20 + apps + LightDM + lori user.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 P=/sources/blfs
 export PATH=/opt/rustc/bin:$PATH
 
 mbuild() {
-    # pasta própria (há tarballs que já trazem uma pasta build/) e sem && (o set -e não apanha)
+    # own build dir (some tarballs already ship a build/ dir) and no && (set -e does not catch it)
     mkdir nx-build
     cd nx-build
     meson setup .. --prefix=/usr --buildtype=release "$@"
@@ -19,7 +19,7 @@ pywheel() {
     pip3 install --no-index --find-links dist --no-user "$1"
 }
 
-# ---------- ferramentas de build ----------
+# ---------- build tools ----------
 p_perlmod()   { perl Makefile.PL; make; make install; }
 p_xmlparser() { perl Makefile.PL; make; make install; }
 p_intltool() {
@@ -44,7 +44,7 @@ p_docbook() {
             "file:///usr/share/xml/docbook/xml-dtd-4.5/catalog.xml" /etc/xml/catalog
     done
 }
-p_docbook_wrap() {   # o docbook-xml vem em .zip sem pasta de topo (e o LFS não tem unzip)
+p_docbook_wrap() {   # docbook-xml comes as a .zip with no top-level dir (and LFS has no unzip)
     local d; d=$(mktemp -d /sources/docbook-XXXX); cd "$d"
     python3 -m zipfile -e $P/docbook-xml-4.5.zip .
     p_docbook
@@ -59,7 +59,7 @@ p_xfcedevtools() { abuild; }
 p_hwdata()   { ./configure --prefix=/usr --disable-blacklist; make install; }
 p_libdisplayinfo() { mbuild; }
 
-# ---------- bibliotecas ----------
+# ---------- libraries ----------
 p_xfce4util() { abuild; }
 p_xfconf()    { abuild; }
 p_startupn()  { abuild --disable-static; }
@@ -136,7 +136,7 @@ p_lightdm() {
     getent group lightdm  >/dev/null || groupadd -g 65 lightdm
     getent passwd lightdm >/dev/null || useradd -c "Lightdm Daemon" -d /var/lib/lightdm \
         -u 65 -g lightdm -s /bin/false lightdm
-    # snapshot do git: sem gtk-doc nem yelp-tools -> tirar a documentação antes do autoreconf
+    # git snapshot: no gtk-doc or yelp-tools -> drop the documentation before autoreconf
     sed -i -e '/GTK_DOC_CHECK/d' -e '/YELP_HELP_INIT/d' \
            -e '/^doc\/Makefile$/d' -e '/^help\/Makefile$/d' configure.ac
     sed -i 's/^SUBDIRS += data po src doc help$/SUBDIRS += data po src/' Makefile.am
@@ -148,7 +148,7 @@ p_lightdm() {
     make install
     cp tests/src/lightdm-session /usr/bin
     sed -i '1 s/sh/bash --login/' /usr/bin/lightdm-session
-    # Nexora: passar DISPLAY ao systemd do utilizador (senão o xfce4-notifyd ativado por D-Bus falha)
+    # Nexora: pass DISPLAY to the user's systemd (otherwise the D-Bus-activated xfce4-notifyd fails)
     sed -i '/^exec \$1/i dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP 2>/dev/null\n' /usr/bin/lightdm-session
     rm -rf /etc/init
     install -v -dm755 -o lightdm -g lightdm /var/lib/lightdm
@@ -169,17 +169,17 @@ p_lightdm_unit() {
     systemctl enable lightdm
 }
 
-# ---------- toque Nexora ----------
+# ---------- Nexora touches ----------
 p_icons() {
     ./configure --prefix=/usr
-    make svgtopng test          # gera os PNG (sem optipng, que só os comprime)
+    make svgtopng test          # generates the PNGs (no optipng, which only compresses them)
     make install
     make icon-caches
 }
 s_nexora() {
-    # utilizador do Lourenço (a senha mete-a ele: passwd lori)
+    # Lourenço's user (password set by hand: passwd lori)
     getent passwd lori >/dev/null || useradd -m -c "Lourenço" -G wheel,video,audio,input,users -s /bin/bash lori
-    # tema por omissão para todos
+    # default theme for everyone
     install -dm755 /etc/xdg/xfce4/xfconf/xfce-perchannel-xml
     cat > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml << "EOF"
 <?xml version="1.0" encoding="UTF-8"?>
@@ -200,7 +200,7 @@ s_nexora() {
   </property>
 </channel>
 EOF
-    # LightDM: ecrã de login com o nome da Nexora e teclado PT no X
+    # LightDM: login screen with the Nexora name and PT keyboard in X
     cat > /etc/lightdm/lightdm-gtk-greeter.conf << "EOF"
 [greeter]
 theme-name = Adwaita
@@ -210,7 +210,7 @@ indicators = ~host;~spacer;~clock;~spacer;~session;~power
 clock-format = %H:%M  ·  %d %b
 cursor-theme-name = whiteglass
 EOF
-    # cursor por omissão (o Adwaita não está instalado; whiteglass vem do xcursor-themes)
+    # default cursor (Adwaita is not installed; whiteglass comes from xcursor-themes)
     install -dm755 /usr/share/icons/default
     printf '[Icon Theme]\nInherits=whiteglass\n' > /usr/share/icons/default/index.theme
     cat > /etc/X11/xorg.conf.d/00-keyboard.conf << "EOF"
@@ -220,7 +220,7 @@ Section "InputClass"
         Option "XkbLayout" "pt"
 EndSection
 EOF
-    # arrancar no ambiente gráfico
+    # boot into the graphical environment
     systemctl set-default graphical.target
     gtk-update-icon-cache -qtf /usr/share/icons/hicolor || true
     fc-cache -f

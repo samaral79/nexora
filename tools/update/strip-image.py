@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 SKIP = ("/proc", "/sys", "/dev", "/run", "/tmp", "/sources", "/tools", "/boot",
         "/usr/lib/firmware", "/usr/lib/modules", "/usr/lib/debug", "/var/lib/flatpak",
         "/var/tmp", "/var/cache", "/var/log")
-# o gdb e o valgrind precisam dos símbolos destas (como no LFS): só se tira a depuração
+# gdb and valgrind need these libraries' symbols (as in LFS): only debug info is stripped
 DEBUG_ONLY = ("ld-linux-x86-64.so", "libc.so", "libthread_db.so", "libpthread.so",
               "libstdc++.so", "libquadmath.so", "libitm.so", "libatomic.so")
 
@@ -28,7 +28,7 @@ def needs_strip(path):
             if len(h) < 64 or h[:4] != b"\x7fELF" or h[4] != 2 or h[5] != 1:
                 return False
             e_type = struct.unpack_from("<H", h, 16)[0]
-            if e_type not in (2, 3):          # só EXEC e DYN
+            if e_type not in (2, 3):          # only EXEC and DYN
                 return False
             shoff = struct.unpack_from("<Q", h, 0x28)[0]
             shentsize, shnum, shstrndx = struct.unpack_from("<HHH", h, 0x3A)
@@ -97,7 +97,7 @@ def do(item):
     os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns))
     saved = st.st_size - os.path.getsize(tmp)
     os.rename(tmp, path)
-    for l in links:                       # as outras ligações físicas apontam para o novo
+    for l in links:                       # the other hard links point to the new one
         os.unlink(l)
         os.link(path, l)
     return saved

@@ -1,5 +1,5 @@
-# Nexora Flow: o ambiente de trabalho da Nexora (niri com barra e doca em eww, lançador fuzzel,
-# notificações mako, bloqueio swaylock/swayidle) e a app Definições.
+# Nexora Flow: the Nexora desktop (niri with an eww bar and dock, fuzzel launcher,
+# mako notifications, swaylock/swayidle locking) and the Settings app.
 pkgname=nexora-flow
 pkgver=2026.11.20
 pkgrel=1
@@ -27,7 +27,7 @@ package() {
     install -Dm644 "$f/settings/org.nexora.Settings.desktop" "$d/usr/share/applications/org.nexora.Settings.desktop"
     install -Dm644 "$f/gpu/50-limit-free-buffer-pool-in-wayland-compositors.json" \
         "$d/etc/nvidia/nvidia-application-profiles-rc.d/50-limit-free-buffer-pool-in-wayland-compositors.json"
-    # sessão no ecrã de login
+    # session on the login screen
     install -Dm644 /dev/stdin "$d/usr/share/wayland-sessions/nexora-flow.desktop" << "EOF"
 [Desktop Entry]
 Name=Nexora Flow (Wayland)
@@ -36,7 +36,7 @@ Exec=niri-session
 Type=Application
 DesktopNames=niri
 EOF
-    # ecrã de login da Nexora (lightdm-gtk-greeter)
+    # Nexora login screen (lightdm-gtk-greeter)
     install -Dm644 /dev/stdin "$d/usr/share/lightdm/lightdm-gtk-greeter.conf.d/50-nexora.conf" << "EOF"
 [greeter]
 background = /usr/share/backgrounds/nexora/nexora-login.png

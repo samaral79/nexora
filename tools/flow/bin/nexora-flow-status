@@ -1,8 +1,8 @@
 #!/bin/sh
-# Estado do sistema para a barra do Nexora Flow (eww defpoll): rede, som e bateria. Uma linha JSON.
+# System status for the Nexora Flow bar (eww defpoll): network, sound and battery. One JSON line.
 I=/usr/share/icons/Papirus-Dark/24x24/panel
 
-# ---- rede
+# ---- network
 net="Offline"; net_icon="$I/network-offline.svg"; wifi_on=false
 if command -v nmcli >/dev/null 2>&1; then
     nmcli radio wifi 2>/dev/null | grep -q enabled && wifi_on=true
@@ -19,7 +19,7 @@ if command -v nmcli >/dev/null 2>&1; then
     esac
 fi
 
-# ---- som (PipeWire)
+# ---- sound (PipeWire)
 vol=0; muted=false; vol_icon="$I/audio-volume-muted.svg"
 if out=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null); then
     vol=$(echo "$out" | awk '{printf "%d", $2*100 + 0.5}')
@@ -30,7 +30,7 @@ if out=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null); then
     else vol_icon="$I/audio-volume-high.svg"; fi
 fi
 
-# ---- bateria
+# ---- battery
 bat=""; bat_icon=""
 for b in /sys/class/power_supply/BAT*; do
     [ -r "$b/capacity" ] || continue
@@ -41,17 +41,17 @@ for b in /sys/class/power_supply/BAT*; do
     break
 done
 
-# ---- Bluetooth (BlueZ por D-Bus: rápido, sem abrir o bluetoothctl)
+# ---- Bluetooth (BlueZ over D-Bus: fast, without starting bluetoothctl)
 bt_has=false; bt_on=false
 if out=$(busctl --system get-property org.bluez /org/bluez/hci0 org.bluez.Adapter1 Powered 2>/dev/null); then
     bt_has=true; [ "$out" = "b true" ] && bt_on=true
 fi
 
-# ---- modo de energia (power-profiles-daemon)
+# ---- power mode (power-profiles-daemon)
 profile=$(busctl --system get-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles \
           org.freedesktop.UPower.PowerProfiles ActiveProfile 2>/dev/null | cut -d'"' -f2)
 
-# ---- brilho do ecrã (portáteis)
+# ---- screen brightness (laptops)
 bright=""
 for d in /sys/class/backlight/*; do
     [ -r "$d/brightness" ] || continue
@@ -59,7 +59,7 @@ for d in /sys/class/backlight/*; do
     break
 done
 
-# ---- não incomodar (mako)
+# ---- do not disturb (mako)
 dnd=false
 makoctl mode 2>/dev/null | grep -q do-not-disturb && dnd=true
 

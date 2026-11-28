@@ -1,5 +1,5 @@
-# Nexora: tema GTK "Nexora" (Colloid em ciano e azul-noite), ecrã de login, cursor Bibata,
-# pastas ciano do Papirus, fundos e logótipo. As fontes vêm do sources-blfs (container-build.sh).
+# Nexora: "Nexora" GTK theme (Colloid in cyan and midnight blue), login screen, Bibata cursor,
+# cyan Papirus folders, wallpapers and logo. The fonts come from sources-blfs (container-build.sh).
 pkgname=nexora-theme
 pkgver=2026.11.20
 pkgrel=1
@@ -20,7 +20,7 @@ prepare() {
     tar -xf "$startdir/files/$_bibata.tar.xz" -C "$srcdir"
     tar -xf "$startdir/files/$_pfolders.tar.gz" -C "$srcdir"
     cd "$srcdir/$_colloid"
-    # acento teal -> ciano Nexora; cinzentos escuros -> azul-noite
+    # teal accent -> Nexora cyan; dark greys -> midnight blue
     sed -i -e "s/^\$teal-light: .*/\$teal-light: $ACCENT;/" -e 's/^\$teal-dark: .*/$teal-dark: #1497ab;/' \
         -e 's/^\$grey-550: .*/$grey-550: #4a5a6a;/' -e 's/^\$grey-600: .*/$grey-600: #3a4856;/' \
         -e 's/^\$grey-650: .*/$grey-650: #263442;/' -e 's/^\$grey-700: .*/$grey-700: #1a2530;/' \
@@ -42,7 +42,7 @@ package() {
     rm -rf Nexora-Colloid*
     sed -i -e 's/^Name=.*/Name=Nexora/' -e 's/^GtkTheme=.*/GtkTheme=Nexora/' \
         -e 's/^MetacityTheme=.*/MetacityTheme=Nexora/' Nexora/index.theme
-    # doca do Xfce em cápsula (painel transparente, a caixa do docklike é que tem fundo)
+    # pill-shaped Xfce dock (transparent panel, only the docklike box has a background)
     for f in Nexora/gtk-3.0/gtk.css Nexora/gtk-3.0/gtk-dark.css; do
         cat >> $f << "EOF"
 
@@ -53,7 +53,7 @@ package() {
 #whiskermenu-button { padding: 0 10px; }
 EOF
     done
-    # ecrã de login: o Nexora escuro com cartão de vidro
+    # login screen: dark Nexora with a glass card
     install -Dm644 "$startdir/files/login-gtk.css" "$t/Nexora-Login/gtk-3.0/gtk.css"
     printf '[Desktop Entry]\nType=X-GNOME-Metatheme\nName=Nexora-Login\nComment=Nexora login screen\n' \
         > "$t/Nexora-Login/index.theme"
@@ -61,7 +61,7 @@ EOF
     # cursor
     install -dm755 "$pkgdir/usr/share/icons"
     cp -a "$srcdir/Bibata-Modern-Classic" "$pkgdir/usr/share/icons/"
-    # pastas ciano do Papirus (aplicadas pelo hook do pacman, o Papirus é de outro pacote)
+    # cyan Papirus folders (applied by the pacman hook, Papirus comes from another package)
     install -Dm755 "$srcdir/$_pfolders/papirus-folders" "$pkgdir/usr/lib/nexora/papirus-folders"
     install -Dm644 /dev/stdin "$pkgdir/usr/share/libalpm/hooks/90-nexora-papirus-folders.hook" << "EOF"
 [Trigger]
@@ -77,7 +77,7 @@ When = PostTransaction
 Exec = /bin/sh -c '/usr/lib/nexora/papirus-folders -C cyan --theme Papirus-Dark -o >/dev/null 2>&1; /usr/lib/nexora/papirus-folders -C cyan --theme Papirus -o >/dev/null 2>&1; true'
 EOF
 
-    # fundos e logótipo
+    # wallpapers and logo
     local b="$pkgdir/usr/share/backgrounds/nexora"
     install -dm755 "$b"
     install -m644 "$startdir/files/nexora-aurora.png" "$b/nexora-aurora.png"

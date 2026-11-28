@@ -1,13 +1,13 @@
 #!/bin/bash
-# Fase J (dentro do chroot, como root): base moderna.
-#   GTK4 + libadwaita (apps GNOME modernas), gtksourceview5, libportal, AppStream,
-#   som com PipeWire (+ WirePlumber, servidor PulseAudio compatível) e pavucontrol,
-#   VTE com GTK4 (para o terminal novo).
+# Phase J (inside the chroot, as root): modern base.
+#   GTK4 + libadwaita (modern GNOME apps), gtksourceview5, libportal, AppStream,
+#   sound with PipeWire (+ WirePlumber, PulseAudio-compatible server) and pavucontrol,
+#   VTE with GTK4 (for the new terminal).
 source "$(dirname "$0")/lib.sh"
 B=blfs
 
 mbuild() {
-    # pasta própria e sem && (o set -e não apanha falhas dentro de &&)
+    # own build dir and no && (set -e does not catch failures inside &&)
     mkdir nx-build
     cd nx-build
     meson setup .. --prefix=/usr --buildtype=release "$@"
@@ -15,7 +15,7 @@ mbuild() {
     ninja install
 }
 
-# ---------------------------------------------------------------- GTK4 e libadwaita
+# ---------------------------------------------------------------- GTK4 and libadwaita
 p_graphene() { mbuild -D tests=false -D installed_tests=false; }
 p_gtk4() {
     mbuild -D broadway-backend=false -D introspection=enabled -D vulkan=disabled \
@@ -34,13 +34,13 @@ p_portal() {
            -D backend-qt5=disabled -D backend-qt6=disabled
 }
 p_vte4() {
-    # VTE outra vez, agora também com GTK4 (o terminal novo usa-o)
+    # VTE again, now also with GTK4 (the new terminal uses it)
     mbuild -D gtk3=true -D gtk4=true -D vapi=false -D gir=true -D _systemd=false \
            -D gnutls=true -D icu=false -D glade=false -D app=false
     rm -fv /etc/profile.d/vte.*
 }
 
-# ---------------------------------------------------------------- som
+# ---------------------------------------------------------------- sound
 p_lua() {
     cat > lua.pc << "EOF"
 V=5.4
@@ -77,7 +77,7 @@ p_sndfile() {
     make install
 }
 p_pulse() {
-    # só as bibliotecas de cliente (libpulse): o servidor de som é o PipeWire
+    # client libraries only (libpulse): the sound server is PipeWire
     mbuild -D daemon=false -D doxygen=false -D tests=false -D man=false -D bluez5=disabled \
            -D database=simple -D gtk=disabled
 }
@@ -91,7 +91,7 @@ p_wireplumber() {
     mbuild -D system-lua=true -D doc=disabled -D tests=false -D introspection=disabled
 }
 s_sound() {
-    # PipeWire, o servidor "PulseAudio" do PipeWire e o WirePlumber arrancam em todas as sessões
+    # PipeWire, PipeWire's "PulseAudio" server and WirePlumber start in every session
     systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service
 }
 

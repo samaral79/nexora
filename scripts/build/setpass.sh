@@ -1,3 +1,3 @@
 #!/bin/bash
-# Define a senha de root da Nexora (interativo, dentro do chroot)
+# Sets Nexora's root password (interactive, inside the chroot)
 exec passwd root

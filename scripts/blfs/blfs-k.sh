@@ -1,7 +1,7 @@
 #!/bin/bash
-# Fase K (dentro do chroot, como root): apps modernas (GTK4 + libadwaita).
-#   Ficheiros (Nautilus), Imagens (Loupe), Calculadora, Arquivos (File Roller),
-#   Uso do disco (Baobab), Monitor do sistema, Editor de texto, Terminal (Ptyxis).
+# Phase K (inside the chroot, as root): modern apps (GTK4 + libadwaita).
+#   Files (Nautilus), Image Viewer (Loupe), Calculator, Archive Manager (File Roller),
+#   Disk Usage (Baobab), System Monitor, Text Editor, Terminal (Ptyxis).
 source "$(dirname "$0")/lib.sh"
 B=blfs
 export PATH=/opt/rustc/bin:$PATH
@@ -24,7 +24,7 @@ cbuild() {
 }
 abuild() { ./configure --prefix=/usr --disable-static "$@"; make; make install; }
 
-# ---------------------------------------------------------------- bases
+# ---------------------------------------------------------------- foundations
 p_seccomp()   { abuild; }
 p_bwrap()     { mbuild -D man=disabled -D tests=false; }
 p_lcms2()     { mbuild -D tests=disabled; }
@@ -32,10 +32,10 @@ p_icu()       { cd source; ./configure --prefix=/usr; make; make install; }
 p_gst()       { mbuild -D gst_debug=false -D tests=disabled -D examples=disabled -D doc=disabled; }
 p_gstbase()   { mbuild --wrap-mode=nodownload -D tests=disabled -D examples=disabled -D doc=disabled; }
 p_glycin() {
-    # carregadores de imagens em sandbox (bubblewrap) + a biblioteca GTK4 que o Loupe e o Nautilus usam
+    # sandboxed image loaders (bubblewrap) + the GTK4 library that Loupe and Nautilus use
     cargo vendor >/dev/null
     mbuild -D tests=false -D libglycin-gtk4=true -D introspection=true -D vapi=false -D capi_docs=false \
-          -D loaders=glycin-image-rs,glycin-svg   # sem HEIF/JXL (não temos libheif/libjxl)
+          -D loaders=glycin-image-rs,glycin-svg   # no HEIF/JXL (we have no libheif/libjxl)
 }
 p_blueprint() { mbuild; }
 p_exiv2() {
@@ -58,16 +58,16 @@ p_loupe() {
     rm -fv /usr/share/applications/org.gnome.eog.desktop
 }
 
-# ---------------------------------------------------------------- Ficheiros
+# ---------------------------------------------------------------- Files
 p_archive() {
     abuild
     ln -sfv bsdunzip /usr/bin/unzip
 }
-# o libadwaita e o gtksourceview5 da fase J foram feitos sem vapi (ainda não havia Vala); as apps em Vala precisam
+# the phase J libadwaita and gtksourceview5 were built without vapi (there was no Vala yet); the Vala apps need it
 p_adw_vapi()  { mbuild -D vapi=true -D documentation=false -D tests=false -D examples=false; }
 p_gsv5_vapi() { mbuild -D vapi=true -D documentation=false -D install-tests=false; }
 p_soup3_vapi() {
-    # o libsoup-3.0.vapi que vem com o Vala é velho (falta send_and_splice); gera-se o do próprio libsoup
+    # the libsoup-3.0.vapi that ships with Vala is old (missing send_and_splice); generate it from libsoup itself
     patch -Np1 -i ../blfs/libsoup-3.6.6-upstream_fixes-1.patch
     mbuild --wrap-mode=nofallback -D vapi=enabled -D docs=disabled -D tests=false -D sysprof=disabled
     cp -v /usr/share/vala/vapi/libsoup-3.0.{vapi,deps} /usr/share/vala-0.56/vapi/
@@ -84,7 +84,7 @@ p_nautilus() {
     glib-compile-schemas /usr/share/glib-2.0/schemas
 }
 
-# ---------------------------------------------------------------- utilitários
+# ---------------------------------------------------------------- utilities
 p_gee()       { ./configure --prefix=/usr --enable-vala --disable-static; make; make install; }
 p_calc()      { mbuild -D ui-tests=false -D doc=false; }
 p_froller() {
@@ -101,8 +101,8 @@ p_gsm() {
     glib-compile-schemas /usr/share/glib-2.0/schemas
 }
 
-# ---------------------------------------------------------------- editor e terminal
-p_enchant()   { mkdir -p /usr/lib/enchant-2; abuild --sysconfdir=/etc --disable-static; }   # sem corretores, a pasta dos providers não é criada
+# ---------------------------------------------------------------- editor and terminal
+p_enchant()   { mkdir -p /usr/lib/enchant-2; abuild --sysconfdir=/etc --disable-static; }   # without spell checkers the providers dir is not created
 p_spelling()  { mbuild -D docs=false -D vapi=false -D introspection=disabled -D sysprof=false; }
 p_editorconfig() {
     cbuild -D BUILD_DOCUMENTATION=OFF

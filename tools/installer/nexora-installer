@@ -13,7 +13,7 @@ import threading
 
 import locale
 
-# o instalador é em inglês (os botões do GTK também), seja qual for o idioma do live
+# the installer is in English (the GTK buttons too), whatever the live session language
 os.environ["LANGUAGE"] = "en_US:en"
 for _loc in ("en_US.UTF-8", "en_US.utf8", "C.UTF-8"):
     try:
@@ -29,7 +29,7 @@ from gi.repository import GLib, Gtk, Pango  # noqa: E402
 ENGINE = "/usr/sbin/nexora-install-engine"
 LOGO = "/usr/share/icons/hicolor/scalable/apps/nexora.svg"
 
-KEYMAPS = [  # (nome, KEYMAP da consola, layout X)
+KEYMAPS = [  # (name, console KEYMAP, X layout)
     ("Portuguese (Portugal)", "pt-latin1", "pt"),
     ("Portuguese (Brazil)", "br-abnt2", "br"),
     ("English (US)", "us", "us"),
@@ -38,10 +38,14 @@ KEYMAPS = [  # (nome, KEYMAP da consola, layout X)
     ("French", "fr-latin1", "fr"),
     ("German", "de-latin1", "de"),
 ]
-DESKTOPS = [  # (nome, valor para o motor)
+DESKTOPS = [  # (name, value for the engine)
     ("Nexora Flow (Wayland) — scrolling windows, the Nexora desktop", "flow"),
+    ("KDE Plasma (Wayland) — the KDE desktop, with the Nexora look", "plasma"),
     ("Xfce (classic) — top bar and dock, like the live session", "xfce"),
 ]
+# Plasma only exists in the pacman edition
+if not os.path.exists("/usr/share/wayland-sessions/plasma.desktop"):
+    DESKTOPS = [d for d in DESKTOPS if d[1] != "plasma"]
 LOCALES = [
     ("English", "en_US.UTF-8"),
     ("Portuguese (Portugal)", "pt_PT.UTF-8"),
@@ -78,7 +82,7 @@ def list_disks():
     live = ""
     try:
         src = ""
-        for medium in ("/run/archiso/bootmnt", "/run/live/medium"):   # CachyOS (archiso) ou LFS
+        for medium in ("/run/archiso/bootmnt", "/run/live/medium"):   # CachyOS (archiso) or LFS
             src = subprocess.run(["findmnt", "-no", "SOURCE", medium], capture_output=True,
                                  text=True).stdout.strip()
             if src:
@@ -94,7 +98,7 @@ def list_disks():
             continue
         if re.match(r"^(loop|sr|zram|ram|fd)", d["name"]) or d["path"] == live:
             continue
-        if int(d.get("size") or 0) < 30 * 10**9:   # A/B: EFI + 2 × 10 GB + dados
+        if int(d.get("size") or 0) < 30 * 10**9:   # A/B: EFI + 2 × 10 GB + data
             continue
         res.append(d)
     return res
@@ -137,7 +141,7 @@ class Installer(Gtk.Assistant):
         self.page_progress()
         self.page_finish()
 
-    # ------------------------------------------------------------ páginas
+    # ------------------------------------------------------------ pages
     def box(self):
         b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         b.set_border_width(28)
@@ -205,7 +209,7 @@ class Installer(Gtk.Assistant):
         b = self.box()
         b.pack_start(self.label("Where to install?", "nx-title"), False, False, 0)
         b.pack_start(self.label("Pick a disk. Everything on it will be erased.", "nx-warn"), False, False, 0)
-        self.disk_store = Gtk.ListStore(str, str, str, str)  # path, modelo, tamanho, ligação
+        self.disk_store = Gtk.ListStore(str, str, str, str)  # path, model, size, connection
         tv = Gtk.TreeView(model=self.disk_store)
         for i, t in enumerate(("Disk", "Model", "Size", "Bus")):
             r = Gtk.CellRendererText()
@@ -337,7 +341,7 @@ class Installer(Gtk.Assistant):
         b.pack_start(self.btn_reboot, False, False, 0)
         self.p_finish = self.add(b, "Done", Gtk.AssistantPageType.SUMMARY)
 
-    # ------------------------------------------------------------ lógica
+    # ------------------------------------------------------------ logic
     def choices(self):
         k = KEYMAPS[self.c_kbd.get_active()]
         lo = LOCALES[self.c_loc.get_active()]
@@ -357,7 +361,7 @@ class Installer(Gtk.Assistant):
                 f"<b>Desktop:</b> {esc(c['_desk'].split(' — ')[0])}\n"
                 f"<b>Time zone:</b> {esc(c['TIMEZONE'])}\n"
                 f"<b>Keyboard:</b> {esc(c['_kbd'])}   <b>Language:</b> {esc(c['_loc'])}")
-            # o botão de confirmar passa a dizer "Install"
+            # the confirm button now says "Install"
             GLib.idle_add(self.relabel_apply)
 
     def relabel_apply(self):

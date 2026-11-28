@@ -1,4 +1,4 @@
-// Nexora: quem usa sudo (grupo wheel) procura e instala atualizações sem pedir senha
+// Nexora: sudo users (wheel group) check for and install updates without a password
 polkit.addRule(function(action, subject) {
     if ((action.id == "org.freedesktop.sysupdate1.check" ||
          action.id == "org.freedesktop.sysupdate1.update" ||

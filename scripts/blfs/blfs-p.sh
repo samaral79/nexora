@@ -1,8 +1,8 @@
 #!/bin/bash
-# Fase P (dentro do chroot, como root): o AUR na Nexora, isolado.
-#   nexora-aur: um contentor Arch em /var/lib/nexora-aur (criado só quando o utilizador quiser,
-#   com "nexora-aur setup"); as apps do AUR correm numa sandbox e aparecem no menu.
-#   Nada disto toca no /usr da Nexora.
+# Phase P (inside the chroot, as root): the AUR on Nexora, isolated.
+#   nexora-aur: an Arch container in /var/lib/nexora-aur (created only when the user wants it,
+#   with "nexora-aur setup"); AUR apps run in a sandbox and show up in the menu.
+#   None of this touches Nexora's /usr.
 source "$(dirname "$0")/lib.sh"
 A=$(dirname "$0")/aur
 
@@ -10,14 +10,14 @@ s_aur() {
     install -vm755 $A/nexora-aur /usr/bin/nexora-aur
     bash -n /usr/bin/nexora-aur
 
-    # as apps e os comandos exportados do contentor (no fim: o sistema ganha sempre)
+    # apps and commands exported from the container (last: the system always wins)
     cat > /etc/profile.d/nexora-aur.sh << "EOF"
-# apps do AUR (nexora-aur): menu e terminal; o sistema tem prioridade
+# AUR apps (nexora-aur): menu and terminal; the system takes priority
 export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:/var/lib/nexora-aur/exports/share"
 case ":$PATH:" in *:/var/lib/nexora-aur/exports/bin:*) ;; *) export PATH="$PATH:/var/lib/nexora-aur/exports/bin" ;; esac
 EOF
 
-    # pkexec com a senha guardada uns minutos (instalar várias coisas seguidas sem a pedir sempre)
+    # pkexec remembers the password for a few minutes (install several things in a row without asking every time)
     cat > /usr/share/polkit-1/actions/org.nexora.aur.policy << "EOF"
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
@@ -39,8 +39,8 @@ EOF
 </policyconfig>
 EOF
 
-    # vazio de origem: o contentor só é criado com "nexora-aur setup" (na sessão live fica em RAM;
-    # se o preparares lá, o instalador leva-o para o disco com o resto do sistema)
+    # empty to start with: the container is only created with "nexora-aur setup" (in the live session it lives in RAM;
+    # if you set it up there, the installer carries it to disk with the rest of the system)
     install -dm755 /var/lib/nexora-aur
 }
 

@@ -1,10 +1,10 @@
 #!/bin/bash
-# Fase R (dentro do chroot, como root): a Nexora para jogar, com peças do CachyOS e da Valve.
-#   kernel do CachyOS 7.3 (fonte assinada pelo CachyOS) + escalonador BORE, perfil de jogo
-#   (1000 Hz, preempção total, -O3, NTSYNC), afinações do CachyOS-Settings (sysctl, udev, limites),
-#   GameMode da Feral, regras udev da Valve para comandos/VR e "game-performance".
-#   O Steam, Heroic, Lutris, MangoHud e Gamescope instalam-se por Flatpak (Definições → Gaming):
-#   trazem o seu próprio Mesa de 32 bits, coisa que a Nexora (64 bits puro) não tem.
+# Phase R (inside the chroot, as root): Nexora for gaming, with pieces from CachyOS and Valve.
+#   CachyOS 7.3 kernel (source signed by CachyOS) + BORE scheduler, gaming profile
+#   (1000 Hz, full preemption, -O3, NTSYNC), CachyOS-Settings tweaks (sysctl, udev, limits),
+#   Feral's GameMode, Valve's udev rules for gamepads/VR and "game-performance".
+#   Steam, Heroic, Lutris, MangoHud and Gamescope are installed as Flatpaks (Settings → Gaming):
+#   they bring their own 32-bit Mesa, which Nexora (pure 64-bit) does not have.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 N=$(dirname "$0")
@@ -28,7 +28,7 @@ mbuild() {
 p_kernel() {
     patch -Np1 -i $SRC/$B/bore-cachy-7.3.patch
     make mrproper
-    # parte da config da Nexora (fase Q) e junta o perfil de jogo do CachyOS
+    # starts from the Nexora config (phase Q) and adds the CachyOS gaming profile
     cp -v /boot/config-7.1.8 .config
     source $N/kernel-extra.sh
     kcfg_extra
@@ -50,8 +50,8 @@ p_kernel() {
 }
 
 s_grub() {
-    # lfs.img: o kernel novo por omissão, o 7.1.8 fica como alternativa (o instalador e a ISO
-    # escolhem sozinhos o mais recente)
+    # lfs.img: the new kernel by default, 7.1.8 stays as a fallback (the installer and the ISO
+    # pick the newest one by themselves)
     local root new old
     root=$(blkid -s PARTUUID -o value "$(blkid -L lfs-root)")
     [ -n "$root" ]
@@ -84,44 +84,44 @@ EOF
     cat /boot/grub/grub.cfg
 }
 
-# ---------------------------------------------------------------- afinações do CachyOS-Settings
+# ---------------------------------------------------------------- CachyOS-Settings tweaks
 s_cachyset() {
     local d=/tmp/cachyos-settings
     rm -rf $d && mkdir -p $d
     tar -xf $SRC/$B/cachyos-settings-master.tar.gz -C $d --strip-components=1
     cd $d
-    # sysctl (swappiness: o zram da Nexora já põe 150 quando está ativo)
+    # sysctl (swappiness: the Nexora zram already sets 150 when active)
     install -vDm644 usr/lib/sysctl.d/70-cachyos-settings.conf /usr/lib/sysctl.d/70-cachyos-settings.conf
-    # limites (muitos ficheiros abertos: esync/fsync do Proton), tempos de paragem, journal pequeno
+    # limits (many open files: Proton's esync/fsync), stop timeouts, small journal
     install -vDm644 usr/lib/systemd/system.conf.d/10-limits.conf /usr/lib/systemd/system.conf.d/10-limits.conf
     install -vDm644 usr/lib/systemd/user.conf.d/10-limits.conf /usr/lib/systemd/user.conf.d/10-limits.conf
     install -vDm644 usr/lib/systemd/system.conf.d/00-timeout.conf /usr/lib/systemd/system.conf.d/00-timeout.conf
     install -vDm644 usr/lib/systemd/user.conf.d/00-timeout.conf /usr/lib/systemd/user.conf.d/00-timeout.conf
     install -vDm644 usr/lib/systemd/journald.conf.d/00-journal-size.conf /usr/lib/systemd/journald.conf.d/00-journal-size.conf
     install -vDm644 etc/security/limits.d/20-audio.conf /etc/security/limits.d/20-audio.conf
-    # módulos: NTSYNC no arranque; amdgpu também para as Radeon antigas (GCN 1/2)
+    # modules: NTSYNC at boot; amdgpu also for old Radeons (GCN 1/2)
     install -vDm644 usr/lib/modules-load.d/ntsync.conf /usr/lib/modules-load.d/ntsync.conf
     install -vDm644 usr/lib/modprobe.d/amdgpu.conf /usr/lib/modprobe.d/amdgpu.conf
-    # páginas grandes transparentes com desfragmentação diferida
+    # transparent huge pages with deferred defragmentation
     install -vDm644 usr/lib/tmpfiles.d/thp.conf /usr/lib/tmpfiles.d/thp.conf
     install -vDm644 usr/lib/tmpfiles.d/thp-shrinker.conf /usr/lib/tmpfiles.d/thp-shrinker.conf
-    # udev: escalonadores de disco, temporizadores para áudio, latência, SATA, zram, energia do áudio
+    # udev: disk schedulers, audio timers, latency, SATA, zram, audio power
     for r in 20-audio-pm 30-zram 40-hpet-permissions 50-sata 60-ioschedulers 99-cpu-dma-latency; do
         install -vDm644 usr/lib/udev/rules.d/$r.rules /usr/lib/udev/rules.d/$r.rules
     done
     install -vDm755 usr/lib/udev/audio-pm-ctl /usr/lib/udev/audio-pm-ctl
-    # game-performance: "game-performance %command%" no Steam põe o PC em modo desempenho a jogar
+    # game-performance: "game-performance %command%" in Steam puts the PC in performance mode while gaming
     install -vDm755 usr/bin/game-performance /usr/bin/game-performance
     install -vDm755 usr/bin/zink-run /usr/bin/zink-run
     install -vDm644 LICENSE.md /usr/share/licenses/cachyos-settings/LICENSE.md
-    # muitos jogos (e o Proton) precisam de mais mapas de memória do que o kernel deixa (SteamOS/Fedora)
+    # many games (and Proton) need more memory maps than the kernel allows (SteamOS/Fedora)
     cat > /usr/lib/sysctl.d/80-nexora-gaming.conf << "EOF"
 vm.max_map_count = 2147483642
 EOF
     cd / && rm -rf $d
 }
 
-# ---------------------------------------------------------------- GameMode, comandos
+# ---------------------------------------------------------------- GameMode, gamepads
 p_gamemode() {
     mkdir nx-build && cd nx-build
     meson setup .. --prefix=/usr --buildtype=release -D with-examples=false \
@@ -131,16 +131,16 @@ p_gamemode() {
 }
 
 p_steamdev() {
-    # regras da Valve: comandos do Steam, Steam Deck, DualSense, Switch, VR... (para o Steam Input)
+    # Valve rules: Steam controllers, Steam Deck, DualSense, Switch, VR... (for Steam Input)
     install -vDm644 60-steam-input.rules /usr/lib/udev/rules.d/60-steam-input.rules
     install -vDm644 60-steam-vr.rules /usr/lib/udev/rules.d/60-steam-vr.rules
     install -vDm644 LICENSE /usr/share/licenses/steam-devices/LICENSE
 }
 
-# ---------------------------------------------------------------- gráficas a sério
-# Até aqui o Mesa da Nexora só tinha drivers por software (llvmpipe/virgl): bom na VM, sem
-# aceleração num PC real. Agora: LLVM com o alvo AMDGPU + clang, SPIR-V, Vulkan, VA-API e o Mesa
-# com radeonsi/iris/nouveau/zink + Vulkan para AMD (RADV) e Intel (ANV).
+# ---------------------------------------------------------------- real graphics
+# Until now the Nexora Mesa only had software drivers (llvmpipe/virgl): fine in the VM, no
+# acceleration on a real PC. Now: LLVM with the AMDGPU target + clang, SPIR-V, Vulkan, VA-API and Mesa
+# with radeonsi/iris/nouveau/zink + Vulkan for AMD (RADV) and Intel (ANV).
 p_llvm() {
     patch -Np1 -i $SRC/$B/llvm-22.1.8-upstream_fix-1.patch
     grep -rl '#!.*python$' | xargs sed -i '1s/python$/python3/'
@@ -155,7 +155,7 @@ p_llvm() {
         -D LLVM_INCLUDE_BENCHMARKS=OFF -D LLVM_INCLUDE_TESTS=OFF -D CLANG_INCLUDE_TESTS=OFF \
         -D LLVM_INCLUDE_EXAMPLES=OFF -D LLVM_PARALLEL_LINK_JOBS=2 \
         -W no-author -G Ninja ..
-    # C++ pesado: cada processo come 1-2 GB (com -j8 o OOM do Fedora matou o build)
+    # heavy C++: each process eats 1-2 GB (with -j8 Fedora's OOM killer killed the build)
     ninja -j${NX_LLVM_JOBS:-5}
     ninja install
     mkdir -pv /etc/clang
@@ -195,7 +195,7 @@ p_mesa() {
 
 # ---------------------------------------------------------------- apps X11 no Nexora Flow
 p_satellite() {
-    # o niri arranca-o sozinho quando uma app X11 abre (Steam, jogos, Wine...) e põe o DISPLAY
+    # niri starts it by itself when an X11 app opens (Steam, games, Wine...) and sets DISPLAY
     export PATH=/opt/rustc/bin:$PATH CARGO_HOME=/sources/cargo-home
     cargo build --release --locked
     install -vm755 target/release/xwayland-satellite /usr/bin/xwayland-satellite
@@ -204,7 +204,7 @@ p_satellite() {
 s_flow() {
     install -vm755 $F/settings/nexora-settings /usr/bin/nexora-settings
     install -vm755 $F/bin/nexora-flow-start /usr/bin/nexora-flow-start
-    # o system-helper do Flatpak usa este utilizador para o revokefs (instalações sem cópias extra)
+    # Flatpak's system-helper uses this user for revokefs (installs without extra copies)
     getent passwd flatpak >/dev/null || useradd -r -U -d / -s /usr/sbin/nologin -c "Flatpak system helper" flatpak
     python3 -c "import ast; ast.parse(open('/usr/bin/nexora-settings').read())"
 }

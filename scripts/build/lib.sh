@@ -1,8 +1,8 @@
-# Funções comuns para compilar pacotes (como lfs ou dentro do chroot).
-#   pkg  <nome> <tarball> <função>  -> extrai em $LFS/sources, entra na pasta e corre a função
-#   step <nome> <função>            -> passo sem tarball (configs, limpeza, ...)
-# Log em $LFS/sources/.logs/<nome>.log, marca .done/<nome> quando corre bem.
-# O que já está feito é saltado, por isso podes relançar à vontade.
+# Common functions for building packages (as lfs or inside the chroot).
+#   pkg  <name> <tarball> <function>  -> extracts into $LFS/sources, enters the dir and runs the function
+#   step <name> <function>            -> step without a tarball (configs, cleanup, ...)
+# Log in $LFS/sources/.logs/<name>.log, marks .done/<name> when it succeeds.
+# Whatever is already done is skipped, so you can rerun it freely.
 set -euo pipefail
 
 SRC=$LFS/sources
@@ -10,14 +10,14 @@ LOGS=$SRC/.logs
 DONE=$SRC/.done
 mkdir -p "$LOGS" "$DONE"
 
-# ninja e cargo seguem o mesmo número de jobs que o make (NX_JOBS, vem do chroot.sh)
+# ninja and cargo use the same number of jobs as make (NX_JOBS, from chroot.sh)
 ninja() { command ninja -j"${NX_JOBS:-$(nproc)}" "$@"; }
 [ -n "${NX_JOBS:-}" ] && export CARGO_BUILD_JOBS=$NX_JOBS
 
 _run() {
     local name=$1 fn=$2 t0=$SECONDS
-    # NÃO pôr o subshell como condição de um if: aí o bash ignora o set -e lá dentro
-    # e um passo a meio podia falhar sem ninguém dar por isso.
+    # do NOT use the subshell as an if condition: there bash ignores set -e inside it
+    # and a step could fail halfway without anyone noticing.
     local rc=0
     set +e
     ( set -euo pipefail; $fn ) > "$LOGS/$name.log" 2>&1
@@ -57,8 +57,8 @@ step() {
     _run "$name" "$fn"
 }
 
-# Testes: corre, guarda o resultado no log e nunca pára o build
-# (o resumo fica em .logs/<nome>.log; vê-se no fim com tests-summary)
+# Tests: run, save the result in the log and never stop the build
+# (the summary is in .logs/<name>.log; see it at the end with tests-summary)
 t() {
     echo "=== TESTES: $* ==="
     "$@" || echo "=== TESTES COM FALHAS (exit $?) ==="

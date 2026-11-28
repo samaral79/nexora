@@ -1,5 +1,5 @@
 #!/bin/sh
-# Painel rápido do Nexora Flow: passa ao modo de energia seguinte (equilibrado → poupança → desempenho)
+# Nexora Flow quick panel: switches to the next power mode (balanced → power saver → performance)
 cur=$(powerprofilesctl get 2>/dev/null) || exit 0
 have=$(powerprofilesctl list 2>/dev/null | sed -n 's/^[ *]*\([a-z-]*\):$/\1/p')
 case $cur in

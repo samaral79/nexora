@@ -1,5 +1,5 @@
 #!/bin/bash
-# Descarrega todas as fontes e patches do LFS para $LFS/sources e verifica md5.
+# Downloads all LFS sources and patches to $LFS/sources and checks their md5.
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
 BASE=https://www.linuxfromscratch.org/lfs/downloads/$LFS_VERSION-systemd

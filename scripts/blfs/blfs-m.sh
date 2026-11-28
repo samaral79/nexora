@@ -1,7 +1,7 @@
 #!/bin/bash
-# Fase M (dentro do chroot, como root): vídeo e música.
-#   dav1d (AV1), FFmpeg (descodificadores), libass (legendas), libplacebo, mpv (com libmpv)
-#   e Celluloid (leitor GTK4 por cima do mpv).
+# Phase M (inside the chroot, as root): video and music.
+#   dav1d (AV1), FFmpeg (decoders), libass (subtitles), libplacebo, mpv (with libmpv)
+#   and Celluloid (GTK4 player on top of mpv).
 source "$(dirname "$0")/lib.sh"
 B=blfs
 
@@ -27,7 +27,7 @@ p_glad() {
     pip3 wheel -w dist --no-build-isolation --no-deps --no-cache-dir $PWD
     pip3 install --no-index --find-links dist --no-user glad2
 }
-p_vkheaders() {   # só headers; o libplacebo inclui o vulkan.h mesmo com o Vulkan desligado
+p_vkheaders() {   # headers only; libplacebo includes vulkan.h even with Vulkan disabled
     mkdir nx-build; cd nx-build
     cmake -D CMAKE_INSTALL_PREFIX=/usr -G Ninja ..
     ninja; ninja install

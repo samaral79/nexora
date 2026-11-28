@@ -1,19 +1,19 @@
 #!/bin/bash
-# nexora-install-engine — motor do instalador da Nexora (base CachyOS; corre como root, no live).
+# nexora-install-engine — Nexora installer engine (CachyOS base; runs as root, in the live session).
 #
-# Uso: nexora-install-engine <ficheiro.conf>      (a senha do utilizador chega pelo stdin, 1.ª linha)
+# Usage: nexora-install-engine <file.conf>      (the user password comes on stdin, 1st line)
 #
-# O .conf define: DISK FULLNAME USERNAME HOSTNAME TIMEZONE LOCALE KEYMAP XKBLAYOUT DESKTOP CONFIRM=yes
-#   DESKTOP: flow (Nexora Flow, niri/Wayland) ou xfce
-# Saída para o instalador gráfico, uma por linha:
-#   STEP <n> <total> <texto>   |   PROGRESS <0-100>   |   LOG <texto>   |   ERROR <texto>   |   DONE
+# The .conf sets: DISK FULLNAME USERNAME HOSTNAME TIMEZONE LOCALE KEYMAP XKBLAYOUT DESKTOP CONFIRM=yes
+#   DESKTOP: flow (Nexora Flow, niri/Wayland) or xfce
+# Output for the graphical installer, one per line:
+#   STEP <n> <total> <text>   |   PROGRESS <0-100>   |   LOG <text>   |   ERROR <text>   |   DONE
 #
-# Disco (GPT, só UEFI):
-#   1  2 GiB   NEXORA_ESP   EFI, montada em /boot: Limine, kernels e initramfs
-#   2  resto   nexora       btrfs: @ (/), @home, @root, @srv, @cache, @log, @tmp
-# O sistema vem da imagem do live (a mesma que arrancou), o kernel do próprio live, e o arranque
-# fica com o Limine. O snapper tira um snapshot antes de cada atualização do pacman e o Limine
-# mostra-os no menu de arranque: se uma atualização correr mal, arranca-se o snapshot anterior.
+# Disk (GPT, UEFI only):
+#   1  2 GiB   NEXORA_ESP   EFI, mounted at /boot: Limine, kernels and initramfs
+#   2  rest    nexora       btrfs: @ (/), @home, @root, @srv, @cache, @log, @tmp
+# The system comes from the live image (the same one that booted), the kernel from the live itself,
+# and Limine handles booting. snapper takes a snapshot before every pacman update and Limine
+# lists them in the boot menu: if an update goes wrong, boot the previous snapshot.
 set -euo pipefail
 export LC_ALL=C PATH=/usr/bin:/usr/sbin
 
@@ -56,7 +56,7 @@ VMLINUZ=$MEDIUM/nexora/boot/x86_64/vmlinuz-$KERNEL
 [ -f "$VMLINUZ" ] || fail "kernel not found on the live medium"
 [ "$(blockdev --getsize64 "$DISK")" -ge $((30 * 1000 ** 3)) ] || fail "$DISK is smaller than 30 GB"
 
-# nunca instalar por cima do próprio live
+# never install over the live medium itself
 LIVEDEV=$(findmnt -no SOURCE "$MEDIUM" 2>/dev/null || true)
 if [ -n "$LIVEDEV" ]; then
     LIVEDISK=/dev/$(lsblk -no PKNAME "$LIVEDEV" 2>/dev/null | head -1)
@@ -68,7 +68,7 @@ part() { case "$DISK" in *nvme*|*mmcblk*|*loop*) echo "${DISK}p$1" ;; *) echo "$
 P1=$(part 1); P2=$(part 2)
 in_t() { arch-chroot $T /usr/bin/env LC_ALL=C "$@"; }
 
-# ---------------------------------------------------------------- 1. partições
+# ---------------------------------------------------------------- 1. partitions
 step 1 "Preparing disk $DISK"
 prog 2
 cleanup
@@ -86,7 +86,7 @@ for i in $(seq 50); do [ -b "$P2" ] && break; sleep 0.2; done
 log "partitions: EFI $P1, system $P2 (btrfs)"
 prog 4
 
-# ---------------------------------------------------------------- 2. sistemas de ficheiros
+# ---------------------------------------------------------------- 2. filesystems
 step 2 "Formatting"
 mkfs.vfat -F 32 -n NEXORA_ESP "$P1" >/dev/null
 mkfs.btrfs -f -q -L nexora "$P2"
@@ -105,7 +105,7 @@ mount -o $BTRFS_OPTS,subvol=@tmp   "$P2" $T/var/tmp
 log "btrfs subvolumes: @ @home @root @srv @cache @log @tmp"
 prog 6
 
-# ---------------------------------------------------------------- 3. copiar o sistema
+# ---------------------------------------------------------------- 3. copy the system
 step 3 "Copying Nexora to disk"
 unsquashfs -f -d $T -percentage -xattrs-exclude "^security\.selinux" "$SFS" 2>/tmp/nexora-unsquashfs.log | while read -r pct; do
     if [[ "$pct" =~ ^[0-9]+$ ]]; then echo "PROGRESS $(( 6 + pct * 60 / 100 ))"; fi
@@ -117,7 +117,7 @@ mount -o umask=0077 "$P1" $T/boot
 log "system copied from $(basename "$SFS")"
 prog 66
 
-# ---------------------------------------------------------------- 4. limpar o que só serve ao live
+# ---------------------------------------------------------------- 4. remove what only the live session needs
 step 4 "Preparing the system"
 S=$T/etc/systemd/system
 rm -f $T/etc/mkinitcpio.conf.d/archiso.conf \
@@ -131,7 +131,10 @@ rm -f $T/etc/mkinitcpio.conf.d/archiso.conf \
       $T/usr/local/bin/nexora-live-setup \
       $S/systemd-loop@.service
 rm -rf $T/etc/pacman.d/gnupg
-# o kernel do live (o /boot da imagem vem vazio)
+# the image left out other languages' translations and the documentation: updates do the same
+grep -q "^NoExtract" $T/etc/pacman.conf ||
+    grep "^NoExtract" /usr/share/nexora/pacman-noextract.conf | sed -i "/^\[options\]/r /dev/stdin" $T/etc/pacman.conf
+# the live kernel (the image's /boot is empty)
 install -Dm644 "$VMLINUZ" $T/boot/vmlinuz-$KERNEL
 genfstab -U $T | grep -v zram > $T/etc/fstab
 log "fstab: $(grep -c '^UUID' $T/etc/fstab) file systems"
@@ -143,7 +146,7 @@ in_t pacman-key --populate >/dev/null 2>&1
 log "pacman keyring ready"
 prog 72
 
-# ---------------------------------------------------------------- 5. configurar
+# ---------------------------------------------------------------- 5. configure
 step 5 "Configuring the system"
 echo "$HOSTNAME" > $T/etc/hostname
 cat > $T/etc/hosts << EOF
@@ -165,19 +168,22 @@ Section "InputClass"
         Option "XkbLayout" "$XKBLAYOUT"
 EndSection
 EOF
-# o teclado do Nexora Flow (o niri não lê o xorg.conf.d)
+# the Nexora Flow keyboard layout (niri does not read xorg.conf.d)
 [ -f $T/etc/niri/config.kdl ] && sed -i "s/^\( *layout\) \"[a-z]*\"/\1 \"$XKBLAYOUT\"/" $T/etc/niri/config.kdl
+# and the Plasma one (KWin reads kxkbrc)
+[ -d $T/usr/share/plasma ] && printf '[Layout]\nLayoutList=%s\nUse=true\n' "$XKBLAYOUT" > $T/etc/xdg/kxkbrc
 
-# ambiente de trabalho por omissão no ecrã de login
+# default desktop on the login screen
 case "${DESKTOP:-flow}" in
-    xfce) SESSION=xfce ;;
+    xfce)   SESSION=xfce ;;
+    plasma) SESSION=plasma ;;
     *)    SESSION=nexora-flow ;;
 esac
 mkdir -p $T/etc/lightdm/lightdm.conf.d
 printf '[Seat:*]\nuser-session=%s\n' "$SESSION" > $T/etc/lightdm/lightdm.conf.d/50-nexora-session.conf
 log "default session: $SESSION"
 
-# utilizador (administrador pelo sudo); o root fica sem senha (não entra com senha)
+# user (administrator via sudo); root has no password (cannot log in with a password)
 in_t useradd -m -c "$FULLNAME" -G wheel,video,audio,input,users -s /bin/bash "$USERNAME"
 printf '%s:%s\n' "$USERNAME" "$PASSWORD" | in_t chpasswd
 in_t passwd -l root >/dev/null
@@ -185,13 +191,13 @@ printf '[Desktop]\nSession=%s\n' "$SESSION" > $T/home/$USERNAME/.dmrc
 in_t chown "$USERNAME:" /home/$USERNAME/.dmrc
 log "user $USERNAME created"
 
-# serviços do sistema instalado (a maior parte já vem ligada na imagem)
+# services of the installed system (most are already enabled in the image)
 in_t systemctl enable NetworkManager lightdm bluetooth cups avahi-daemon power-profiles-daemon \
     nftables systemd-oomd systemd-timesyncd nexora-gpu-select fstrim.timer >/dev/null 2>&1 || true
 in_t systemctl set-default graphical.target >/dev/null 2>&1
 prog 80
 
-# ---------------------------------------------------------------- 6. arranque (Limine + snapshots)
+# ---------------------------------------------------------------- 6. boot (Limine + snapshots)
 step 6 "Installing the boot loader"
 ROOT_UUID=$(blkid -s UUID -o value "$P2")
 cat > $T/etc/default/limine << EOF
@@ -205,11 +211,11 @@ MAX_SNAPSHOT_ENTRIES=8
 EOF
 mkdir -p $T/etc/kernel
 echo "root=UUID=$ROOT_UUID rootflags=subvol=@ rw quiet loglevel=3 nowatchdog" > $T/etc/kernel/cmdline
-# snapper para a raiz (o .snapshots fica dentro do @, como o limine-snapper-sync espera)
+# snapper for the root (.snapshots lives inside @, as limine-snapper-sync expects)
 in_t snapper --no-dbus -c root create-config / >/dev/null
 sed -i -e 's/^TIMELINE_CREATE=.*/TIMELINE_CREATE="no"/' -e 's/^NUMBER_LIMIT=.*/NUMBER_LIMIT="10"/' \
        -e 's/^NUMBER_LIMIT_IMPORTANT=.*/NUMBER_LIMIT_IMPORTANT="5"/' $T/etc/snapper/configs/root
-# Limine: as ferramentas que geram as entradas vêm no live sem estar instaladas (no live não há ESP)
+# Limine: the tools that generate the entries come with the live session but not installed (the live has no ESP)
 mkdir -p $T/var/cache/nexora-offline
 cp "$OFFLINE"/*.pkg.tar.zst $T/var/cache/nexora-offline/
 in_t sh -c 'yes | pacman -U --noconfirm --needed /var/cache/nexora-offline/*.pkg.tar.zst' >/dev/null 2>&1 ||
@@ -228,7 +234,7 @@ in_t systemctl enable limine-snapper-sync.service snapper-cleanup.timer >/dev/nu
 log "boot menu created ($(ls $T/boot/*/ 2>/dev/null | grep -c . ) boot files)"
 prog 96
 
-# ---------------------------------------------------------------- 7. fim
+# ---------------------------------------------------------------- 7. done
 step 7 "Finishing"
 sync
 cleanup

@@ -1,9 +1,9 @@
 #!/bin/bash
-# BLFS 13.1 fase A (dentro do chroot, como root): PAM, certificados, rede e ferramentas.
-#   Linux-PAM -> shadow e systemd recompilados com PAM -> certificados -> curl/wget/git -> sudo, SSH
-# Fontes em /sources/blfs (montadas do projeto pelo chroot.sh).
+# BLFS 13.1 phase A (inside the chroot, as root): PAM, certificates, networking and tools.
+#   Linux-PAM -> shadow and systemd rebuilt with PAM -> certificates -> curl/wget/git -> sudo, SSH
+# Sources in /sources/blfs (mounted from the project by chroot.sh).
 source "$(dirname "$0")/lib.sh"
-B=blfs   # tarballs relativos a /sources
+B=blfs   # tarballs relative to /sources
 
 # ---------- PAM ----------
 p_pam() {
@@ -172,7 +172,7 @@ EOF
     chmod -v 755 /etc/systemd/user-environment-generators/50-profile.sh
 }
 
-# ---------- certificados ----------
+# ---------- certificates ----------
 p_libtasn1() { ./configure --prefix=/usr --disable-static; make; make install; }
 
 p_p11kit() {
@@ -196,7 +196,7 @@ p_makeca() {
     sed '/mktemp/s/-t //' -i make-ca
     make install
     install -vdm755 /etc/ssl/local
-    # certdata.txt descarregado no Fedora (o chroot não precisa de ir à net para isto)
+    # certdata.txt downloaded on Fedora (the chroot does not need network access for this)
     /usr/sbin/make-ca -C /sources/blfs/certdata.txt
     systemctl enable update-pki.timer
     mkdir -pv /etc/profile.d
@@ -208,7 +208,7 @@ EOF
     test -s /etc/pki/tls/certs/ca-bundle.crt
 }
 
-# ---------- rede ----------
+# ---------- network ----------
 p_libunistring() {
     ./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/libunistring-1.4.2
     make; make install
@@ -233,12 +233,12 @@ p_wget() {
 }
 p_git() {
     ./configure --prefix=/usr --with-gitconfig=/etc/gitconfig --with-python=python3 --with-libpcre2
-    # o Rust só chega na fase B; o git ainda o trata como opcional
+    # Rust only arrives in phase B; git still treats it as optional
     make NO_RUST=1
     make NO_RUST=1 perllibdir=/usr/lib/perl5/5.44/site_perl install
 }
 
-# ---------- sudo e SSH ----------
+# ---------- sudo and SSH ----------
 p_sudo() {
     sed -e 's/\([->.a-zA-Z_]*\)->length/ASN1_STRING_length(\1)/' -i lib/iolog/hostcheck.c
     ./configure --prefix=/usr --libexecdir=/usr/lib --with-secure-path --with-env-editor \
@@ -282,7 +282,7 @@ p_units() {
 }
 
 s_sshkey() {
-    # chave do projeto (vm/nexora_ed25519 no Fedora) para entrar por SSH como root, só com chave
+    # project key (vm/nexora_ed25519 on Fedora) to log in over SSH as root, key only
     install -dm700 /root/.ssh
     install -m600 /sources/blfs/authorized_keys /root/.ssh/authorized_keys
 }

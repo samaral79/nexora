@@ -1,6 +1,6 @@
 #!/bin/bash
-# Gera o initramfs da Nexora (live e sistema instalado) a partir dos binários da própria Nexora.
-# Uso: sudo ./scripts/iso/mkinitramfs.sh <raiz da Nexora> <saída.img>
+# Builds the Nexora initramfs (live and installed system) from Nexora's own binaries.
+# Usage: sudo ./scripts/iso/mkinitramfs.sh <Nexora root> <output.img>
 set -euo pipefail
 ROOT=${1:?raiz}; OUT=${2:?saída}
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -14,7 +14,7 @@ ln -s usr/bin $W/bin; ln -s usr/sbin $W/sbin; ln -s usr/lib $W/lib
 mkdir -p $W/lib64
 
 BINS="bash mount umount switch_root blkid losetup mkdir sleep cat ls ln seq dmesg findmnt cp chroot chmod head tail e2fsck"
-copy_file() {   # copia um ficheiro da raiz da Nexora mantendo o caminho (segue symlinks)
+copy_file() {   # copies a file from the Nexora root keeping its path (follows symlinks)
     local f=$1
     mkdir -p "$W$(dirname "$f")"
     cp -L "$ROOT$f" "$W$f"
@@ -22,7 +22,7 @@ copy_file() {   # copia um ficheiro da raiz da Nexora mantendo o caminho (segue 
 for b in $BINS; do
     p=$(chroot "$ROOT" /usr/bin/bash -c "command -v $b") || { echo "falta $b na Nexora"; exit 1; }
     copy_file "$p"
-    # bibliotecas (resolvidas pelo ldd da própria Nexora)
+    # libraries (resolved by Nexora's own ldd)
     chroot "$ROOT" /usr/bin/ldd "$p" 2>/dev/null | grep -oE '/[^ ]+' | while read -r lib; do
         [ -e "$W$lib" ] || copy_file "$lib"
     done
@@ -35,8 +35,8 @@ mknod -m 666 $W/dev/null c 1 3
 (cd $W && find . -print0 | cpio --null -o -H newc --owner=0:0 --quiet) | zstd -q -19 -T0 > "$OUT"
 echo "✔ initramfs: $OUT ($(du -h "$OUT" | cut -f1))"
 
-# microcódigo do CPU (AMD e Intel): cpio sem compressão, que tem de vir antes do initramfs
-# (o UKI junta os dois; o kernel aplica-o logo no arranque)
+# CPU microcode (AMD and Intel): uncompressed cpio, which must come before the initramfs
+# (the UKI combines both; the kernel applies it right at boot)
 if [ -n "${3:-}" ]; then
     U=$(mktemp -d); trap 'rm -rf "$W" "$U"' EXIT
     mkdir -p $U/kernel/x86/microcode

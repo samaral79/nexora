@@ -1,27 +1,27 @@
 #!/bin/bash
-# Fase U (dentro do chroot, como root): atualizações do sistema por imagem A/B.
-#   O systemd é recompilado com o systemd-boot (gestor de arranque com contagem de tentativas),
-#   o systemd-sysupdate/updatectl (descarrega a versão nova para a partição livre) e o ukify
-#   (junta kernel + initramfs + linha de comando num UKI). A imagem e o UKI de cada versão
-#   saem do scripts/release/make-release.sh; o instalador põe o disco em A/B.
+# Phase U (inside the chroot, as root): A/B image system updates.
+#   systemd is rebuilt with systemd-boot (boot manager with boot counting),
+#   systemd-sysupdate/updatectl (downloads the new version to the free partition) and ukify
+#   (combines kernel + initramfs + command line into a UKI). Each version's image and UKI
+#   come from scripts/release/make-release.sh; the installer sets the disk up as A/B.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 N=$(dirname "$0")
 F=$N/flow
 U=$N/update
 LIVE=$N/iso
-# de onde vêm as atualizações (o make-release.sh pode mudar isto em builds de teste)
+# where updates come from (make-release.sh can change this in test builds)
 URL=https://github.com/samaral79/nexora/releases/latest/download
 
 s_pywheels() {
-    # pyelftools: para compilar o systemd-boot; pefile: para o ukify
+    # pyelftools: to build systemd-boot; pefile: for ukify
     pip3 install --no-index --no-deps --no-build-isolation \
         $SRC/$B/pyelftools-0.33-py3-none-any.whl $SRC/$B/pefile-2024.8.26-py3-none-any.whl
     python3 -c "import elftools, pefile"
 }
 
 p_systemd() {
-    # as mesmas opções da fase A, mais o arranque e as atualizações
+    # the same options as phase A, plus booting and updates
     sed -i -e 's/GROUP="render"/GROUP="video"/' -e 's/GROUP="sgx", //' rules.d/50-udev-default.rules.in
     mkdir build && cd build
     meson setup .. --prefix=/usr --buildtype=release \
@@ -47,21 +47,21 @@ s_update() {
     done
     install -vm644 $U/sysupdate-nexora.conf /usr/lib/systemd/system/systemd-sysupdate.service.d/nexora.conf
     install -vDm644 $U/sshd-hostkeys.conf /usr/lib/systemd/system/sshd.service.d/nexora-hostkeys.conf
-    # Xfce: o terminal é o Ptyxis (sem isto o Ctrl+Alt+T e a doca perguntavam qual usar)
+    # Xfce: the terminal is Ptyxis (without this Ctrl+Alt+T and the dock asked which one to use)
     install -vDm644 $U/ptyxis-helper.desktop /usr/share/xfce4/helpers/ptyxis.desktop
     install -vdm755 /etc/xdg/xfce4
     grep -q '^TerminalEmulator=' /etc/xdg/xfce4/helpers.rc 2>/dev/null &&
         sed -i 's/^TerminalEmulator=.*/TerminalEmulator=ptyxis/' /etc/xdg/xfce4/helpers.rc ||
         echo "TerminalEmulator=ptyxis" >> /etc/xdg/xfce4/helpers.rc
     install -vm644 $U/50-nexora-sysupdate.rules /usr/share/polkit-1/rules.d/50-nexora-sysupdate.rules
-    # chave pública das versões da Nexora (o sysupdate confirma o SHA256SUMS.gpg com ela)
+    # public key for Nexora releases (sysupdate checks SHA256SUMS.gpg with it)
     install -vm644 $U/nexora-release.pgp /usr/lib/systemd/import-pubring.pgp
-    # procura e descarrega sozinho; a versão nova entra no próximo arranque
+    # checks and downloads by itself; the new version takes over on the next boot
     systemctl enable systemd-sysupdate.timer
-    # o live prepara-se no arranque (a imagem é a mesma que se instala)
+    # the live session sets itself up at boot (the image is the same one that gets installed)
     install -vdm755 /usr/lib/nexora
     install -vm755 $LIVE/live-setup.sh /usr/lib/nexora/live-setup
-    # o atalho do instalador só aparece no live (o live-setup põe-no no menu)
+    # the installer shortcut only shows up in the live session (live-setup adds it to the menu)
     if [ -f /usr/share/applications/nexora-installer.desktop ]; then
         mv -v /usr/share/applications/nexora-installer.desktop /usr/lib/nexora/nexora-installer.desktop
     fi

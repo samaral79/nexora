@@ -1,3 +1,3 @@
 #!/bin/bash
-# Define a senha do utilizador lori (interativo, dentro do chroot)
+# Sets the password of the lori user (interactive, inside the chroot)
 exec passwd lori

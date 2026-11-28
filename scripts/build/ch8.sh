@@ -1,7 +1,7 @@
 #!/bin/bash
-# LFS 13.1, capítulo 8: o sistema final da Nexora (dentro do chroot, como root)
-# Testes: só nos pacotes críticos (glibc, binutils, gmp, mpfr), e nunca param o build.
-# Personalização da Nexora: locales pt_PT/en_US, fuso Europe/Lisbon, papel A4.
+# LFS 13.1, chapter 8: the final Nexora system (inside the chroot, as root)
+# Tests: only for the critical packages (glibc, binutils, gmp, mpfr), and they never stop the build.
+# Nexora customisation: pt_PT/en_US locales, Europe/Lisbon timezone, A4 paper.
 source "$(dirname "$0")/lib.sh"
 
 # ---------- 8.3 – 8.11 ----------
@@ -32,7 +32,7 @@ p_glibc() {
     make install
     sed '/RTLDLIST=/s@/usr@@g' -i /usr/bin/ldd
 
-    # Locales da Nexora (+ os que os testes de outros pacotes esperam)
+    # Nexora locales (+ the ones other packages' tests expect)
     localedef -i C     -f UTF-8      C.UTF-8
     localedef -i pt_PT -f UTF-8      pt_PT.UTF-8
     localedef -i pt_PT -f ISO-8859-1 pt_PT
@@ -185,7 +185,7 @@ p_tcl() {
 }
 
 p_expect() {
-    python3 -c 'from pty import spawn; spawn(["echo", "ok"])'   # PTYs têm de funcionar
+    python3 -c 'from pty import spawn; spawn(["echo", "ok"])'   # PTYs must work
     patch -Np1 -i ../expect-5.45.4-gcc15-1.patch
     ./configure --prefix=/usr           \
                 --with-tcl=/usr/lib     \
@@ -327,7 +327,7 @@ p_shadow() {
     useradd -D --gid 999
     sed -i '/MAIL/s/yes/no/' /etc/default/useradd
     touch /etc/sub{u,g}id
-    # A senha de root define-se à mão no fim (passwd root)
+    # The root password is set by hand at the end (passwd root)
 }
 
 p_gawk() {
@@ -364,7 +364,7 @@ p_gcc() {
     ln -sv gcc.1 /usr/share/man/man1/cc.1
     ln -sfvr $(gcc -print-prog-name=liblto_plugin.so) /usr/lib/bfd-plugins/
 
-    # Sanity check: tem de usar o loader e o libc do sistema final
+    # Sanity check: it must use the final system's loader and libc
     echo 'int main(){}' | cc -x c - -v -Wl,--verbose &> dummy.log
     readelf -l a.out | grep ': /lib' | tee /dev/stderr \
         | grep -q 'Requesting program interpreter: /lib64/ld-linux-x86-64.so.2'
@@ -488,7 +488,7 @@ p_libelf() {
 }
 
 p_libffi() {
-    # genérico (não "native"): a Nexora tem de arrancar noutras máquinas/VMs
+    # generic (not "native"): Nexora has to boot on other machines/VMs
     ./configure --prefix=/usr --disable-static --without-gcc-arch
     make; make install
 }
@@ -531,7 +531,7 @@ EOF
         -xvf ../python-3.14.7-docs-html.tar.bz2
 }
 
-# Pacotes Python: wheel + install
+# Python packages: wheel + install
 pywheel() {
     pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps $PWD
     pip3 install --no-index --find-links dist "$1"
@@ -762,7 +762,7 @@ s_strip() {
                    libz.so.1.3.2
                    libzstd.so.1.5.7
                    $(cd /usr/lib; find libnss*.so* -type f)"
-    # garantir que todas existem antes de mexer em nada
+    # make sure they all exist before touching anything
     for LIB in $online_usrlib; do [ -f /usr/lib/$LIB ] || { echo "falta /usr/lib/$LIB"; exit 1; }; done
     for BIN in $online_usrbin; do
         cp /usr/bin/$BIN /tmp/$BIN
@@ -793,7 +793,7 @@ s_cleanup() {
     userdel -r tester 2>/dev/null || true
 }
 
-# ---------- ordem do livro ----------
+# ---------- book order ----------
 T0=$SECONDS
 pkg 8.03-man-pages   man-pages-6.18.tar.xz        p_manpages
 pkg 8.04-iana-etc    iana-etc-20260805.tar.gz     p_ianaetc

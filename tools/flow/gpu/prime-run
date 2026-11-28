@@ -1,6 +1,6 @@
 #!/bin/sh
-# Portáteis com duas gráficas: corre um programa na placa NVIDIA (ex.: prime-run vkcube).
-# No Steam (Flatpak) põe nas opções de arranque:
+# Laptops with two GPUs: runs a program on the NVIDIA card (e.g. prime-run vkcube).
+# In Steam (Flatpak) put this in the launch options:
 #   __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia %command%
 export __NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only __GLX_VENDOR_LIBRARY_NAME=nvidia
 exec "$@"

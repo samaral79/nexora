@@ -1,0 +1,119 @@
+# Nexora Plasma: KDE Plasma 6 (Wayland) as a second desktop next to Nexora Flow, with the
+# Nexora look: Breeze Dark with the Nexora cyan, Papirus icons, Bibata cursor and the Nexora
+# wallpaper. The KDE apps are kept to a few (Dolphin, Konsole, Ark); the rest are the
+# GNOME apps the system already has. No Spectacle: it brings QtWebEngine and OCR data for every
+# language (~115 MB) and the ISO has to stay under 2 GiB (pacman -S spectacle installs it).
+pkgname=nexora-plasma
+pkgver=2026.11.21
+pkgrel=1
+pkgdesc="Nexora Linux: KDE Plasma desktop with the Nexora look"
+arch=(any)
+url="https://github.com/samaral79"
+license=(GPL-3.0-or-later)
+depends=(nexora-base nexora-theme plasma-desktop plasma-workspace kwin plasma-nm plasma-pa kscreen
+         powerdevil bluedevil breeze kdeplasma-addons polkit-kde-agent xdg-desktop-portal-kde
+         kinfocenter plasma-systemmonitor konsole dolphin ark ffmpegthumbs
+         kdegraphics-thumbnailers)
+makedepends=(breeze)
+
+package() {
+    local d="$pkgdir" lnf="$pkgdir/usr/share/plasma/look-and-feel/org.nexora.desktop"
+
+    # global theme: Plasma reads the defaults of the theme named in kdeglobals (LookAndFeelPackage);
+    # what it lacks (splash, lock screen, logout) comes from Breeze
+    install -Dm644 /dev/stdin "$lnf/metadata.json" << "EOF"
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Nexora Linux" } ],
+        "Description": "Breeze Dark with the Nexora colours, icons and wallpaper",
+        "Id": "org.nexora.desktop",
+        "License": "GPL-3.0-or-later",
+        "Name": "Nexora",
+        "Version": "1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}
+EOF
+    install -Dm644 /dev/stdin "$lnf/contents/defaults" << "EOF"
+[kdeglobals][General]
+ColorScheme=BreezeDark
+AccentColor=34,184,207
+
+[kdeglobals][Icons]
+Theme=Papirus-Dark
+
+[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[kcminputrc][Mouse]
+cursorTheme=Bibata-Modern-Classic
+cursorSize=24
+
+[plasmarc][Theme]
+name=breeze-dark
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze
+
+[Wallpaper]
+Image=Nexora
+EOF
+
+    # first-login layout: Breeze's panel, with GNOME Software in place of Discover (not installed)
+    install -Dm644 /dev/stdin "$lnf/contents/layouts/org.kde.plasma.desktop-layout.js" << "EOF"
+loadTemplate("org.kde.plasma.desktop.defaultPanel")
+
+var desktopsArray = desktopsForActivity(currentActivity());
+for (var j = 0; j < desktopsArray.length; j++) {
+    desktopsArray[j].wallpaperPlugin = 'org.kde.image';
+}
+panels().forEach(function (p) {
+    p.widgets("org.kde.plasma.icontasks").forEach(function (w) {
+        w.currentConfigGroup = ["General"];
+        w.writeConfig("launchers", ["applications:systemsettings.desktop",
+            "applications:org.gnome.Software.desktop", "preferred://filemanager", "preferred://browser"]);
+    });
+});
+EOF
+
+    # the same values as system defaults (/etc/xdg), with the Breeze Dark colours written out:
+    # without the [Colors:*] groups Plasma draws Breeze Light even with ColorScheme=BreezeDark
+    install -dm755 "$d/etc/xdg"
+    {
+        sed -e '/^\[General\]/,/^\[/{/^\[General\]/d;/^\[/!d}' -e '/^\[KDE\]/,/^\[/{/^\[KDE\]/d;/^\[/!d}' \
+            /usr/share/color-schemes/BreezeDark.colors
+        printf '\n[General]\nColorScheme=BreezeDark\nAccentColor=34,184,207\nfont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\n'
+        printf 'fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\nTerminalApplication=konsole\n'
+        printf '\n[Icons]\nTheme=Papirus-Dark\n'
+        printf '\n[KDE]\nLookAndFeelPackage=org.nexora.desktop\nwidgetStyle=Breeze\ncontrast=4\n'
+    } > "$d/etc/xdg/kdeglobals"
+    grep -q '^\[Colors:View\]' "$d/etc/xdg/kdeglobals"
+    printf '[Mouse]\ncursorTheme=Bibata-Modern-Classic\ncursorSize=24\n' > "$d/etc/xdg/kcminputrc"
+    printf '[Theme]\nname=breeze-dark\n' > "$d/etc/xdg/plasmarc"
+    # no "Welcome to Plasma" window on first login
+    printf '[General]\nLastSeenVersion=99.0.0\nShouldShow=false\n' > "$d/etc/xdg/plasma-welcomerc"
+
+    # wallpaper package "Nexora" (the Wallpaper key of the global theme)
+    local w="$d/usr/share/wallpapers/Nexora"
+    install -dm755 "$w/contents/images"
+    ln -s /usr/share/backgrounds/nexora/nexora-aurora.png "$w/contents/images/3840x2160.png"
+    install -Dm644 /dev/stdin "$w/metadata.json" << "EOF"
+{
+    "KPlugin": {
+        "Authors": [ { "Name": "Nexora Linux" } ],
+        "Id": "Nexora",
+        "License": "GPL-3.0-or-later",
+        "Name": "Nexora Aurora"
+    }
+}
+EOF
+
+    # in Plasma, KDE's own file manager and terminal; the rest keeps the Nexora defaults (mimeapps.list)
+    install -Dm644 /dev/stdin "$d/etc/xdg/kde-mimeapps.list" << "EOF"
+[Default Applications]
+inode/directory=org.kde.dolphin.desktop
+application/x-shellscript=org.gnome.TextEditor.desktop
+EOF
+}

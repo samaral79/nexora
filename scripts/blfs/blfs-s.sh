@@ -1,9 +1,9 @@
 #!/bin/bash
-# Fase S (dentro do chroot, como root): os drivers gráficos que faltavam.
-#   NVIDIA 620 (módulos abertos, RTX 20 / GTX 16 em diante) com libglvnd, para o driver da
-#   NVIDIA e o Mesa viverem lado a lado; NVK (Vulkan livre do Mesa) para as NVIDIA antigas;
-#   intel-media-driver (VA-API iHD, Broadwell em diante); vainfo e vulkaninfo para testar.
-#   No arranque o nexora-gpu-select.service escolhe nvidia ou nouveau conforme a placa.
+# Phase S (inside the chroot, as root): the missing graphics drivers.
+#   NVIDIA 620 (open modules, RTX 20 / GTX 16 and newer) with libglvnd, so the NVIDIA
+#   driver and Mesa live side by side; NVK (Mesa's free Vulkan) for older NVIDIA cards;
+#   intel-media-driver (VA-API iHD, Broadwell and newer); vainfo and vulkaninfo for testing.
+#   At boot nexora-gpu-select.service picks nvidia or nouveau depending on the card.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 N=$(dirname "$0")
@@ -26,15 +26,15 @@ mbuild() {
 }
 export PATH=/opt/rustc/bin:$PATH CARGO_HOME=/sources/cargo-home
 
-# ---------------------------------------------------------------- GL partilhado (glvnd)
+# ---------------------------------------------------------------- shared GL (glvnd)
 p_glvnd() {
-    # o Mesa até aqui trazia o seu próprio libGL/libEGL; com o glvnd cada placa usa o do seu driver
+    # until now Mesa shipped its own libGL/libEGL; with glvnd each card uses its driver's one
     rm -fv /usr/lib/libGL.so* /usr/lib/libEGL.so* /usr/lib/libGLESv1_CM.so* /usr/lib/libGLESv2.so* \
            /usr/lib/libglapi.so* /usr/lib/pkgconfig/{gl,egl,glesv1_cm,glesv2}.pc
     mbuild -D gles1=true -D headers=true
 }
 s_bindgen() {
-    # o NVK (e o compilador de shaders NAK) são em Rust e o Mesa gera as ligações com o bindgen/cbindgen
+    # NVK (and the NAK shader compiler) are written in Rust and Mesa generates the bindings with bindgen/cbindgen
     local r=/sources/nx-bindgen
     rm -rf $r
     cargo install --locked --root $r bindgen-cli
@@ -57,7 +57,7 @@ p_mesa() {
     ldconfig
 }
 
-# ---------------------------------------------------------------- Intel: vídeo por hardware
+# ---------------------------------------------------------------- Intel: hardware video
 p_gmmlib() { cbuild -D RUN_TEST_SUITE=OFF; }
 p_imedia() {
     cbuild -D INSTALL_DRIVER_SYSCONF=OFF -D MEDIA_BUILD_FATAL_WARNINGS=OFF -D ENABLE_NONFREE_KERNELS=ON
@@ -71,7 +71,7 @@ p_vktools() {
 
 # ---------------------------------------------------------------- NVIDIA
 s_nvkmod() {
-    # módulos abertos da NVIDIA contra o kernel mais recente da Nexora
+    # NVIDIA open modules against the newest Nexora kernel
     local kver w=/sources/nx-nvidia
     kver=$(cd /boot && ls vmlinuz-*-nexora | sort -V | tail -1); kver=${kver#vmlinuz-}
     rm -rf $w && mkdir -p $w && cd $w
@@ -82,8 +82,8 @@ s_nvkmod() {
     cp -v /boot/config-${kver%-nexora} .config
     make olddefconfig
     [ "$(make -s kernelrelease)" = "$kver" ] || { echo "kernelrelease não bate com $kver"; exit 1; }
-    # build completo (não instala nada do kernel): o modpost da NVIDIA precisa do Module.symvers
-    # para confirmar símbolos, namespaces e licenças contra o kernel que vai correr
+    # full build (installs nothing from the kernel): NVIDIA's modpost needs Module.symvers
+    # to check symbols, namespaces and licences against the kernel that will run
     make
     [ -s Module.symvers ]
     cd $w/open-gpu-kernel-modules-$NV
@@ -111,10 +111,10 @@ s_nvuser() {
         --opengl-prefix=/usr --utility-prefix=/usr --documentation-prefix=/usr \
         --application-profile-path=/usr/share/nvidia \
         --log-file-name=/sources/.logs/nvidia-installer.log
-    # firmware GSP (o módulo aberto precisa dele); o instalador sem módulos pode não o pôr
+    # GSP firmware (the open module needs it); the installer without modules may not install it
     install -vdm755 /usr/lib/firmware/nvidia/$NV
     install -vm644 firmware/*.bin /usr/lib/firmware/nvidia/$NV/
-    # placas que este driver suporta com os módulos abertos (o nexora-gpu-select usa esta lista)
+    # cards this driver supports with the open modules (nexora-gpu-select uses this list)
     install -vdm755 /usr/share/nexora
     python3 - supported-gpus/supported-gpus.json > /usr/share/nexora/nvidia-open-ids << 'EOF'
 import json, sys
@@ -139,10 +139,10 @@ s_gpusel() {
     install -vDm644 $G/50-limit-free-buffer-pool-in-wayland-compositors.json \
         /etc/nvidia/nvidia-application-profiles-rc.d/50-limit-free-buffer-pool-in-wayland-compositors.json
     install -vm755 $G/prime-run /usr/bin/prime-run
-    # o instalador da NVIDIA às vezes deixa isto; aqui quem decide é o nexora-gpu-select
+    # the NVIDIA installer sometimes leaves this behind; here nexora-gpu-select decides
     rm -fv /etc/modprobe.d/nvidia-installer-disable-nouveau.conf /usr/lib/modprobe.d/nvidia-installer-disable-nouveau.conf
     systemctl enable nexora-gpu-select.service
-    # sem placa NVIDIA o nvidia-sleep.sh sai logo, por isso podem ficar ligados em todo o lado
+    # without an NVIDIA card nvidia-sleep.sh exits right away, so they can stay enabled everywhere
     systemctl enable nvidia-suspend.service nvidia-resume.service nvidia-hibernate.service \
                      nvidia-suspend-then-hibernate.service
 }

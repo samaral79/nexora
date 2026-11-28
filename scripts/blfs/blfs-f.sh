@@ -1,13 +1,13 @@
 #!/bin/bash
-# Fase F (dentro do chroot, como root): o que o live e o instalador precisam.
-#   GnuTLS (e vte com ele), dosfstools, efibootmgr, rsync, PyGObject, cpio, nexora-installer.
+# Phase F (inside the chroot, as root): what the live session and the installer need.
+#   GnuTLS (and vte with it), dosfstools, efibootmgr, rsync, PyGObject, cpio, nexora-installer.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 P=/sources/blfs
 I=$(dirname "$0")/installer
 
 mbuild() {
-    # pasta própria (há tarballs que já trazem uma pasta build/) e sem && (o set -e não apanha)
+    # own build dir (some tarballs already ship a build/ dir) and no && (set -e does not catch it)
     mkdir nx-build
     cd nx-build
     meson setup .. --prefix=/usr --buildtype=release "$@"
@@ -24,7 +24,7 @@ p_gnutls() {
     abuild --docdir=/usr/share/doc/gnutls-3.8.13 --with-default-trust-store-pkcs11="pkcs11:"
 }
 p_vte() {
-    # agora com GnuTLS: o terminal deixa de avisar que o histórico vai para o disco sem cifra
+    # now with GnuTLS: the terminal stops warning that history goes to disk unencrypted
     mbuild -D gtk4=false -D vapi=false -D gir=false -D _systemd=false \
            -D gnutls=true -D icu=false -D glade=false -D app=false
     rm -fv /etc/profile.d/vte.*
@@ -59,9 +59,9 @@ s_installer() {
     install -vm755 $I/nexora-install-engine /usr/sbin/nexora-install-engine
     install -vm755 $I/nexora-installer /usr/bin/nexora-installer
     install -vm644 $I/nexora-installer.desktop /usr/share/applications/nexora-installer.desktop
-    # o instalador tem de conseguir importar o GTK por PyGObject
+    # the installer must be able to import GTK through PyGObject
     python3 -c 'import gi; gi.require_version("Gtk","3.0"); from gi.repository import Gtk'
-    # o sshd gera as chaves da máquina no primeiro arranque (a ISO não leva nenhumas)
+    # sshd generates the host keys on first boot (the ISO ships none)
     install -dm755 /etc/systemd/system/sshd.service.d
     printf '[Service]\nExecStartPre=/usr/bin/ssh-keygen -A\n' > /etc/systemd/system/sshd.service.d/keygen.conf
 }

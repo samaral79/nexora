@@ -1,18 +1,18 @@
 #!/bin/bash
-# Fase W (dentro do chroot, como root): mais jogo.
-#   Microcódigo do CPU: o kernel só o carrega no arranque, a partir do initramfs, e até aqui não
-#   ia lá nenhum (o da Intel nem estava instalado). Corrige erros do processador, incluindo os
-#   crashes dos Intel de 13.ª/14.ª geração. O initramfs e o UKI juntam-no (mkinitramfs.sh).
-#   Limites na sessão gráfica: o lightdm e os serviços do utilizador não passavam pelo
-#   pam_limits, por isso o GameMode não podia subir a prioridade do jogo e o PipeWire ficava sem
-#   tempo real (o som estala quando o jogo puxa pelo CPU).
-#   GameMode a dar prioridade ao jogo e menos trabalho de memória em fundo a meio do jogo.
+# Phase W (inside the chroot, as root): more gaming.
+#   CPU microcode: the kernel only loads it at boot, from the initramfs, and until now none
+#   was there (the Intel one was not even installed). It fixes processor bugs, including the
+#   13th/14th gen Intel crashes. The initramfs and the UKI include it (mkinitramfs.sh).
+#   Limits in the graphical session: lightdm and the user services did not go through
+#   pam_limits, so GameMode could not raise the game's priority and PipeWire got no
+#   realtime (sound crackles when the game pushes the CPU).
+#   GameMode prioritising the game and less background memory work mid-game.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 UCODE=20261110
 
 p_ucode() {
-    # só serve para o initramfs (sem carregamento tardio no kernel); fora da imagem squashfs
+    # only useful for the initramfs (no late loading in the kernel); kept out of the squashfs image
     install -dm755 /usr/lib/firmware/intel-ucode
     install -m644 intel-ucode/* intel-ucode-with-caveats/* /usr/lib/firmware/intel-ucode/
     install -vDm644 license /usr/share/licenses/intel-ucode/LICENSE
@@ -20,7 +20,7 @@ p_ucode() {
 }
 
 s_gaming() {
-    # pam_limits nas sessões gráficas e nos serviços do utilizador (PipeWire corre no user@)
+    # pam_limits in graphical sessions and user services (PipeWire runs under user@)
     local f
     for f in lightdm lightdm-autologin systemd-user; do
         [ -f /etc/pam.d/$f ] || continue
@@ -29,8 +29,8 @@ s_gaming() {
         grep -q '^session   required pam_limits.so' /etc/pam.d/$f
     done
 
-    # GameMode: o jogo fica com nice -10 (o grupo wheel tem licença em limits.d/10-gamemode.conf);
-    # o resto fica nos valores do GameMode (governador "performance", E/S à frente, sem protetor)
+    # GameMode: the game gets nice -10 (the wheel group is allowed in limits.d/10-gamemode.conf);
+    # the rest stays at GameMode's defaults ("performance" governor, I/O first, no screensaver)
     install -dm755 /usr/share/gamemode
     cat > /usr/share/gamemode/gamemode.ini << "EOF"
 ; Nexora: valores do sistema. Para mudar, copia para ~/.config/gamemode.ini
@@ -41,8 +41,8 @@ inhibit_screensaver=1
 desiredgov=performance
 EOF
 
-    # memória: sem compactação proativa nem o "boost" do kswapd, que deita fora a cache de
-    # ficheiros depois de uma alocação grande (o jogo volta a ler as texturas do disco)
+    # memory: no proactive compaction and no kswapd "boost", which throws away the file
+    # cache after a large allocation (the game then reads its textures from disk again)
     cat > /usr/lib/sysctl.d/81-nexora-gaming-mem.conf << "EOF"
 vm.compaction_proactiveness = 0
 vm.watermark_boost_factor = 0

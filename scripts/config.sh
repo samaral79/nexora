@@ -1,4 +1,4 @@
-# Configuração comum do build da Nexora Linux (fazer `source` disto)
+# Common configuration for the Nexora Linux build (`source` this)
 export DISTRO_NAME="Nexora Linux"
 export DISTRO_ID=nexora
 export LFS_VERSION=13.1

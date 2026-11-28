@@ -26,7 +26,7 @@ NIRI_SYS = "/etc/niri/config.kdl"
 WALL_DIRS = ["/usr/share/backgrounds/nexora", os.path.join(HOME, "Pictures", "Wallpapers"),
              os.path.join(HOME, "Pictures")]
 BEGIN, END = "// >>> nexora-settings (gerido pela app Definições)", "// <<< nexora-settings"
-ACCENTS = [  # (nome, id do libadwaita, cor A, cor B do anel do niri)
+ACCENTS = [  # (name, libadwaita id, niri ring colour A, colour B)
     ("Ciano Nexora", "teal", "#22b8cf", "#7b5cff"),
     ("Azul", "blue", "#3584e4", "#22b8cf"),
     ("Violeta", "purple", "#9141ac", "#7b5cff"),
@@ -64,7 +64,7 @@ def write_conf(name, value):
         f.write(value + "\n")
 
 
-# ------------------------------------------------------------------ bloco gerido no niri
+# ------------------------------------------------------------------ managed block in the niri config
 def niri_block_get():
     try:
         with open(NIRI_USER) as f:
@@ -114,7 +114,7 @@ def niri_update(**kw):
     niri_block_set(st)
 
 
-# ------------------------------------------------------------------ janela
+# ------------------------------------------------------------------ window
 def gpu_summary():
     """Placas gráficas e o driver que cada uma está a usar (amdgpu, i915/xe, nvidia, nouveau...)."""
     vendors = {"0x1002": "AMD", "0x8086": "Intel", "0x10de": "NVIDIA", "0x1af4": "Virtual machine"}
@@ -207,7 +207,7 @@ class Settings(Adw.ApplicationWindow):
     def prefs_page(self):
         return Adw.PreferencesPage()
 
-    # -------------------------------------------------------------- Aparência
+    # -------------------------------------------------------------- Appearance
     def page_appearance(self):
         page = self.prefs_page()
         g = Adw.PreferencesGroup(title="Wallpaper")
@@ -313,7 +313,7 @@ class Settings(Adw.ApplicationWindow):
             niri_update(ring=[a, b])
         self.toast("Accent colour changed")
 
-    # -------------------------------------------------------------- Ecrãs
+    # -------------------------------------------------------------- Displays
     def page_displays(self):
         page = self.prefs_page()
         g = Adw.PreferencesGroup(title="Displays")
@@ -364,7 +364,7 @@ class Settings(Adw.ApplicationWindow):
         v = round(row.get_value(), 2)
         niri_update(outputs={name: {**niri_block_get().get("outputs", {}).get(name, {}), "scale": v}})
 
-    # -------------------------------------------------------------- Som
+    # -------------------------------------------------------------- Sound
     def page_sound(self):
         page = self.prefs_page()
         g = Adw.PreferencesGroup(title="Output")
@@ -422,7 +422,7 @@ class Settings(Adw.ApplicationWindow):
         self.sinks_row.connect("notify::selected", lambda r, _p: self.sink_ids and run(
             ["wpctl", "set-default", self.sink_ids[r.get_selected()]]))
 
-    # -------------------------------------------------------------- Rede
+    # -------------------------------------------------------------- Network
     def page_network(self):
         page = self.prefs_page()
         self.net_group = Adw.PreferencesGroup(title="Wi-Fi")
@@ -624,7 +624,7 @@ class Settings(Adw.ApplicationWindow):
             GLib.idle_add(self.bt_refresh)
         threading.Thread(target=work, daemon=True).start()
 
-    # -------------------------------------------------------------- Energia (power-profiles-daemon, UPower)
+    # -------------------------------------------------------------- Power (power-profiles-daemon, UPower)
     def page_power(self):
         page = self.prefs_page()
         gb = Adw.PreferencesGroup(title="Battery")
@@ -670,7 +670,7 @@ class Settings(Adw.ApplicationWindow):
             gp.add(Adw.ActionRow(title="Power modes not available", subtitle="power-profiles-daemon is not running"))
         page.add(gp)
 
-        # brilho do ecrã (portáteis): brightnessctl fala com o logind
+        # screen brightness (laptops): brightnessctl talks to logind
         dev = run(["brightnessctl", "-m", "-c", "backlight", "info"]).strip().split(",")
         if len(dev) >= 5 and dev[0]:
             gl = Adw.PreferencesGroup(title="Screen")
@@ -689,7 +689,7 @@ class Settings(Adw.ApplicationWindow):
             gl.add(row)
             page.add(gl)
 
-        # bloqueio quando o PC fica parado (nexora-idle + swayidle; não bloqueia a meio de jogos/vídeos)
+        # lock when the PC is idle (nexora-idle + swayidle; does not lock in the middle of games/videos)
         gi = Adw.PreferencesGroup(title="When idle",
                                   description="Never happens while a game or a video is playing")
         try:
@@ -718,7 +718,7 @@ class Settings(Adw.ApplicationWindow):
         subprocess.Popen(["nexora-idle", "start"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True)
 
-    # -------------------------------------------------------------- Atualizações (systemd-sysupdate, A/B)
+    # -------------------------------------------------------------- Updates (systemd-sysupdate, A/B)
     @staticmethod
     def vkey(v):
         return [int(x) if x.isdigit() else 0 for x in re.split(r"[.]", v or "0")]
@@ -794,7 +794,7 @@ class Settings(Adw.ApplicationWindow):
                        if self.vkey(v) > self.vkey(self.upd_cur)]
             avail = None
             if online:
-                try:   # o "No updates available." vai para o stderr
+                try:   # "No updates available." goes to stderr
                     p = subprocess.run(["updatectl", "--no-ask-password", "--no-pager", "check"],
                                        capture_output=True, text=True, timeout=120)
                     out = p.stdout + p.stderr
@@ -854,7 +854,7 @@ class Settings(Adw.ApplicationWindow):
         self.upd_refresh(online=False)
         return False
 
-    # ---- Nexora com base CachyOS: pacman (com snapshot antes de cada atualização)
+    # ---- pacman edition: pacman (with a snapshot before every update)
     def page_updates_pacman(self):
         page = self.prefs_page()
         g = Adw.PreferencesGroup(title="Nexora")
@@ -900,7 +900,7 @@ class Settings(Adw.ApplicationWindow):
         self.pm_status.set_subtitle("")
 
         def work():
-            try:   # checkupdates: 0 = há atualizações, 2 = nenhuma, outro = erro
+            try:   # checkupdates: 0 = updates available, 2 = none, anything else = error
                 p = subprocess.run(["checkupdates"], capture_output=True, text=True, timeout=180)
                 rc, out = p.returncode, p.stdout
             except Exception:  # noqa: BLE001
@@ -955,7 +955,7 @@ class Settings(Adw.ApplicationWindow):
         self.pm_refresh()
         return False
 
-    # -------------------------------------------------------------- Impressoras (CUPS)
+    # -------------------------------------------------------------- Printers (CUPS)
     def page_printers(self):
         page = self.prefs_page()
         self.pr_group = Adw.PreferencesGroup(title="Printers",
@@ -1080,20 +1080,20 @@ class Settings(Adw.ApplicationWindow):
         return False
 
     def pr_add(self, f, title):
-        # driverless (IPP Everywhere / AirPrint): serve para quase todas as impressoras dos últimos 10 anos
+        # driverless (IPP Everywhere / AirPrint): works for almost every printer from the last 10 years
         name = re.sub(r"[^A-Za-z0-9_-]+", "_", title).strip("_")[:120] or "Printer"
         self.toast(f"Adding {title}…")
         self.pr_do(["lpadmin", "-p", name, "-E", "-v", f["uri"], "-m", "everywhere"], f"{title} is ready")
 
 
-    # -------------------------------------------------------------- Jogos (Flatpak + GameMode + kernel)
-    GAMES = [  # (id Flatpak, nome, descrição)
+    # -------------------------------------------------------------- Gaming (Flatpak + GameMode + kernel)
+    GAMES = [  # (Flatpak id, name, description)
         ("com.valvesoftware.Steam", "Steam", "Your Steam library, with Proton for Windows games"),
         ("com.heroicgameslauncher.hgl", "Heroic", "Epic Games, GOG and Amazon games"),
         ("net.lutris.Lutris", "Lutris", "Games from everywhere, emulators and Wine"),
         ("net.davidotek.pupgui2", "ProtonUp-Qt", "Install Proton-GE and other compatibility tools"),
     ]
-    LAYERS = [  # camadas Vulkan para as apps Flatpak (ramo = o do runtime do Steam)
+    LAYERS = [  # Vulkan layers for Flatpak apps (branch = the Steam runtime's one)
         ("org.freedesktop.Platform.VulkanLayer.MangoHud", "MangoHud", "FPS and performance overlay"),
         ("org.freedesktop.Platform.VulkanLayer.gamescope", "Gamescope", "Valve's game compositor (upscaling, frame limit)"),
     ]
@@ -1202,7 +1202,7 @@ class Settings(Adw.ApplicationWindow):
         else:
             run(["flatpak", "override", "--user", "--unset-env=MANGOHUD", "com.valvesoftware.Steam"])
 
-    # -------------------------------------------------------------- Teclado
+    # -------------------------------------------------------------- Keyboard
     def page_keyboard(self):
         page = self.prefs_page()
         g = Adw.PreferencesGroup(title="Keyboard layout",
@@ -1235,7 +1235,7 @@ class Settings(Adw.ApplicationWindow):
                 pass
         return "pt"
 
-    # -------------------------------------------------------------- Acerca
+    # -------------------------------------------------------------- About
     def page_about(self):
         page = self.prefs_page()
         g = Adw.PreferencesGroup()

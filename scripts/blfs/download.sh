@@ -1,6 +1,6 @@
 #!/bin/bash
-# Descarrega as fontes BLFS de uns pacotes para $PROJ/sources-blfs (fora da imagem).
-# Uso: ./scripts/blfs/download.sh <id-do-pacote>...   (ids do livro BLFS)
+# Downloads the BLFS sources of some packages into $PROJ/sources-blfs (outside the image).
+# Usage: ./scripts/blfs/download.sh <package-id>...   (ids from the BLFS book)
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/../config.sh"

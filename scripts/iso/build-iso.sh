@@ -1,13 +1,13 @@
 #!/bin/bash
-# Gera a ISO live/instalável da Nexora Linux (root, no Fedora). Híbrida: BIOS + UEFI, CD ou pen.
+# Builds the Nexora Linux live/installer ISO (root, on Fedora). Hybrid: BIOS + UEFI, CD or USB stick.
 #
-# Uso: sudo ./scripts/iso/build-iso.sh [--dev-key] [--release VERSÃO]
-#   --dev-key  põe a chave SSH do projeto no root do live (só para testes; não publicar essa ISO)
-#   --release  versão em release/ (por omissão a última: release/LATEST)
+# Usage: sudo ./scripts/iso/build-iso.sh [--dev-key] [--release VERSION]
+#   --dev-key  puts the project SSH key in the live root account (testing only; never publish that ISO)
+#   --release  version in release/ (defaults to the latest: release/LATEST)
 #
-# A ISO leva a imagem da versão (a mesma que se instala e que chega pelas atualizações), o UKI
-# para o instalador e o GRUB + kernel + initramfs para arrancar o live. O live prepara-se no
-# arranque (live-setup), por isso a imagem não tem nada só do live.
+# The ISO carries the version image (the same one that gets installed and arrives through updates), the UKI
+# for the installer and GRUB + kernel + initramfs to boot the live session. The live session sets itself
+# up at boot (live-setup), so the image contains nothing live-only.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/../config.sh"
@@ -70,7 +70,7 @@ for p in i386-pc x86_64-efi; do
     cp $LFS/usr/lib/grub/$p/*.mod $LFS/usr/lib/grub/$p/*.lst $R/boot/grub/$p/
 done
 mkdir -p $R/EFI/BOOT && cp $G/BOOTX64.EFI $R/EFI/BOOT/BOOTX64.EFI
-# imagem FAT da partição EFI da ISO
+# FAT image for the ISO's EFI partition
 rm -f $G/efiboot.img
 mkfs.vfat -C -n NEXORA_EFI $G/efiboot.img 4096 >/dev/null
 mmd -i $G/efiboot.img ::/EFI ::/EFI/BOOT

@@ -1,4 +1,4 @@
-# ---- base CachyOS
+# ---- CachyOS base
 base
 base-devel
 linux-cachyos
@@ -18,7 +18,7 @@ cachyos-rate-mirrors
 paru
 pacman-contrib
 sudo
-# ---- discos, arranque e snapshots
+# ---- disks, boot and snapshots
 btrfs-progs
 dosfstools
 e2fsprogs
@@ -33,7 +33,7 @@ squashfs-tools
 syslinux
 memtest86+
 memtest86+-efi
-# ---- rede, som, impressoras, energia
+# ---- network, sound, printers, power
 networkmanager
 network-manager-applet
 nm-connection-editor
@@ -55,7 +55,7 @@ brightnessctl
 udisks2
 gvfs
 gvfs-mtp
-# ---- gráficas (AMD, Intel e NVIDIA)
+# ---- graphics (AMD, Intel and NVIDIA)
 mesa
 vulkan-radeon
 vulkan-intel
@@ -67,9 +67,9 @@ mesa-utils
 nvidia-utils
 nvidia-settings
 nvidia-prime
-# ---- jogos
+# ---- gaming
 gamemode
-# ---- ambiente de trabalho
+# ---- desktop
 lightdm
 lightdm-gtk-greeter
 xorg-server
@@ -81,6 +81,7 @@ xfce4-pulseaudio-plugin
 nexora-base
 nexora-theme
 nexora-flow
+nexora-plasma
 nexora-installer
 eww
 # ---- apps

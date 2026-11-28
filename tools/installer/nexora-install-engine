@@ -1,18 +1,18 @@
 #!/bin/bash
-# nexora-install-engine — motor do instalador da Nexora Linux (corre como root, no live).
+# nexora-install-engine — Nexora Linux installer engine (runs as root, in the live session).
 #
-# Uso: nexora-install-engine <ficheiro.conf>      (a senha do utilizador chega pelo stdin, 1.ª linha)
+# Usage: nexora-install-engine <file.conf>      (the user password comes on stdin, 1st line)
 #
-# O .conf define: DISK FULLNAME USERNAME HOSTNAME TIMEZONE LOCALE KEYMAP XKBLAYOUT DESKTOP CONFIRM=yes
-#   DESKTOP: flow (Nexora Flow, niri/Wayland) ou xfce
-# Saída para o instalador gráfico, uma por linha:
-#   STEP <n> <total> <texto>   |   PROGRESS <0-100>   |   LOG <texto>   |   ERROR <texto>   |   DONE
+# The .conf sets: DISK FULLNAME USERNAME HOSTNAME TIMEZONE LOCALE KEYMAP XKBLAYOUT DESKTOP CONFIRM=yes
+#   DESKTOP: flow (Nexora Flow, niri/Wayland) or xfce
+# Output for the graphical installer, one per line:
+#   STEP <n> <total> <text>   |   PROGRESS <0-100>   |   LOG <text>   |   ERROR <text>   |   DONE
 #
-# Disco A/B (GPT, só UEFI) — as atualizações escrevem na partição que não está em uso:
-#   1  1 GiB   nexora-esp       EFI (systemd-boot + um UKI por versão)
-#   2  10 GiB  nexora_<versão>  sistema A (imagem squashfs, só de leitura)
-#   3  10 GiB  _empty           sistema B (a próxima versão vem para aqui)
-#   4  resto   nexora-data      /var: /home, /etc alterado, Flatpak, AUR, registos
+# A/B disk (GPT, UEFI only) — updates write to the partition that is not in use:
+#   1  1 GiB   nexora-esp       EFI (systemd-boot + one UKI per version)
+#   2  10 GiB  nexora_<version> system A (squashfs image, read-only)
+#   3  10 GiB  _empty           system B (the next version goes here)
+#   4  rest    nexora-data      /var: /home, modified /etc, Flatpak, AUR, logs
 set -euo pipefail
 export LC_ALL=C PATH=/usr/bin:/usr/sbin
 
@@ -58,7 +58,7 @@ UKI=$MEDIUM/nexora/nexora_$VER.efi
 [ -f "$UKI" ] || fail "boot image nexora_$VER.efi not found on the live medium"
 [ "$(blockdev --getsize64 "$DISK")" -ge $((30 * 1000 ** 3)) ] || fail "$DISK is smaller than 30 GB"
 
-# nunca instalar por cima do próprio live
+# never install over the live medium itself
 LIVEDEV=$(findmnt -no SOURCE "$MEDIUM" 2>/dev/null || true)
 if [ -n "$LIVEDEV" ]; then
     LIVEDISK=/dev/$(lsblk -no PKNAME "$LIVEDEV" 2>/dev/null | head -1)
@@ -69,7 +69,7 @@ fi
 part() { case "$DISK" in *nvme*|*mmcblk*|*loop*) echo "${DISK}p$1" ;; *) echo "${DISK}$1" ;; esac; }
 P1=$(part 1); P2=$(part 2); P3=$(part 3); P4=$(part 4)
 
-# ---------------------------------------------------------------- 1. partições
+# ---------------------------------------------------------------- 1. partitions
 step 1 "Preparing disk $DISK"
 prog 2
 cleanup
@@ -89,13 +89,13 @@ for i in $(seq 50); do [ -b "$P4" ] && break; sleep 0.2; done
 log "partitions: EFI $P1, system A $P2 (nexora_$VER), system B $P3, data $P4"
 prog 4
 
-# ---------------------------------------------------------------- 2. sistemas de ficheiros
+# ---------------------------------------------------------------- 2. filesystems
 step 2 "Formatting"
 mkfs.vfat -F 32 -n NEXORA_ESP "$P1" >/dev/null
 mkfs.ext4 -F -q -L nexora-data "$P4"
 prog 6
 
-# ---------------------------------------------------------------- 3. imagem do sistema
+# ---------------------------------------------------------------- 3. system image
 step 3 "Copying Nexora $VER to disk"
 SIZE=$(stat -c %s "$SRCIMG")
 dd if="$SRCIMG" of="$P2" bs=4M conv=fsync status=progress 2>&1 |
@@ -108,12 +108,12 @@ dd if="$SRCIMG" of="$P2" bs=4M conv=fsync status=progress 2>&1 |
 log "system image written to $P2"
 prog 70
 
-# ---------------------------------------------------------------- 4. montar como no arranque
+# ---------------------------------------------------------------- 4. mount as at boot
 step 4 "Preparing your data partition"
 mkdir -p $T $IMGMNT
 mount -t squashfs -o ro "$P2" $T
 mount "$P4" $T/var
-# o /var da imagem é o ponto de partida da partição de dados
+# the image's /var is the starting point for the data partition
 mount -t squashfs -o ro "$P2" $IMGMNT
 cp -a $IMGMNT/var/. $T/var/
 umount $IMGMNT
@@ -132,7 +132,7 @@ mount -t efivarfs efivarfs $T/sys/firmware/efi/efivars 2>/dev/null || true
 in_t() { chroot $T /usr/bin/env -i PATH=/usr/bin:/usr/sbin HOME=/root LC_ALL=C "$@"; }
 prog 78
 
-# ---------------------------------------------------------------- 5. configurar
+# ---------------------------------------------------------------- 5. configure
 step 5 "Configuring the system"
 in_t systemd-machine-id-setup >/dev/null
 ESP_UUID=$(blkid -s UUID -o value "$P1")
@@ -155,22 +155,22 @@ Section "InputClass"
 EndSection
 EOF
 
-# ambiente de trabalho por omissão no ecrã de login
+# default desktop on the login screen
 mkdir -p $T/etc/lightdm/lightdm.conf.d
 case "${DESKTOP:-flow}" in
     xfce) SESSION=xfce ;;
     *)    SESSION=niri ;;
 esac
 printf '[Seat:*]\nuser-session=%s\n' "$SESSION" > $T/etc/lightdm/lightdm.conf.d/50-nexora-session.conf
-# o teclado do Nexora Flow (o niri não lê o xorg.conf.d)
+# the Nexora Flow keyboard layout (niri does not read xorg.conf.d)
 [ -f $T/etc/niri/config.kdl ] && sed -i "s/^\( *layout\) \"[a-z]*\"/\1 \"$XKBLAYOUT\"/" $T/etc/niri/config.kdl
 log "default session: $SESSION"
 
-# utilizador (a pasta pessoal fica em /var/home, na partição de dados)
+# user (the home folder lives in /var/home, on the data partition)
 in_t groupadd -f autologin
 in_t useradd -m -c "$FULLNAME" -G wheel,video,audio,input,users,lpadmin -s /bin/bash "$USERNAME"
 printf '%s:%s\n' "$USERNAME" "$PASSWORD" | in_t chpasswd
-in_t usermod -p "*" root           # root sem senha (não entra com senha); administra-se com sudo
+in_t usermod -p "*" root           # root without a password (cannot log in with one); administered with sudo
 log "user $USERNAME created"
 rm -rf $T/var/lib/lightdm/.cache/lightdm-gtk-greeter $T/var/cache/lightdm/dmrc/*
 printf '[Desktop]\nSession=%s\n' "$SESSION" > $T/home/$USERNAME/.dmrc
@@ -179,7 +179,7 @@ mkdir -p $T/var/cache/lightdm/dmrc
 cp $T/home/$USERNAME/.dmrc $T/var/cache/lightdm/dmrc/$USERNAME.dmrc
 prog 88
 
-# ---------------------------------------------------------------- 6. arranque
+# ---------------------------------------------------------------- 6. boot
 step 6 "Installing the boot loader"
 if in_t bootctl install --esp-path=/boot >/dev/null 2>&1; then
     log "systemd-boot installed (Nexora entry in the firmware)"
@@ -192,7 +192,7 @@ install -Dm644 "$UKI" "$T/boot/EFI/Linux/nexora_$VER.efi"
 log "boot image nexora_$VER.efi installed"
 prog 96
 
-# ---------------------------------------------------------------- 7. fim
+# ---------------------------------------------------------------- 7. done
 step 7 "Finishing"
 sync
 cleanup

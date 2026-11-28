@@ -1,8 +1,8 @@
 #!/bin/bash
-# Fase I (dentro do chroot, como root): browser.
-#   alsa-lib (o Firefox precisa da libasound; é também a base do som),
-#   Firefox (binário oficial da Mozilla em /opt/firefox: compilá-lo pede clang e horas),
-#   Firefox na doca (Xfce e Nexora Flow) e como browser por omissão.
+# Phase I (inside the chroot, as root): web browser.
+#   alsa-lib (Firefox needs libasound; it is also the base for sound),
+#   Firefox (official Mozilla binary in /opt/firefox: building it needs clang and hours),
+#   Firefox in the dock (Xfce and Nexora Flow) and as the default browser.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 F=$(dirname "$0")/flow
@@ -15,7 +15,7 @@ p_firefox() {
     mkdir -p /opt/firefox
     cp -a . /opt/firefox/
     ln -sfv /opt/firefox/firefox /usr/bin/firefox
-    # as atualizações vêm com a Nexora (o /opt é do root: o Firefox não se atualiza sozinho)
+    # updates come with Nexora (/opt belongs to root: Firefox does not update itself)
     install -vdm755 /opt/firefox/distribution
     cat > /opt/firefox/distribution/policies.json << "EOF"
 {
@@ -58,7 +58,7 @@ EOF
 }
 
 s_defaults() {
-    # browser por omissão (xdg-open, GTK e Xfce)
+    # default browser (xdg-open, GTK and Xfce)
     cat > /etc/xdg/mimeapps.list << "EOF"
 [Default Applications]
 text/html=firefox.desktop
@@ -71,11 +71,11 @@ EOF
         sed -i '/^WebBrowser=/d' /etc/xdg/xfce4/helpers.rc
     fi
     echo "WebBrowser=firefox" >> /etc/xdg/xfce4/helpers.rc
-    # Firefox na doca do Xfce, logo a seguir aos ficheiros
+    # Firefox in the Xfce dock, right after the file manager
     sed -i 's|/usr/share/applications/thunar.desktop;|/usr/share/applications/thunar.desktop;/usr/share/applications/firefox.desktop;|' \
         /etc/xdg/xfce4/panel/docklike.rc
     grep -q firefox.desktop /etc/xdg/xfce4/panel/docklike.rc
-    # Nexora Flow: doca (eww) com o Firefox e nomes do ecrã de login em inglês
+    # Nexora Flow: dock (eww) with Firefox, and login screen names in English
     install -vm644 $F/eww/eww.yuck $F/eww/eww.scss /usr/share/nexora-flow/eww/
     install -vDm644 $F/niri/config.kdl /etc/niri/config.kdl
     niri validate -c /etc/niri/config.kdl
@@ -85,14 +85,14 @@ EOF
 }
 
 s_notify() {
-    # o mako (Nexora Flow) também se registava como org.freedesktop.Notifications: no Xfce o D-Bus
-    # podia acordá-lo em vez do xfce4-notifyd e a sessão ficava presa no arranque. No Flow o
-    # mako é lançado pelo nexora-flow-start, por isso a ativação por D-Bus não faz falta.
+    # mako (Nexora Flow) also registered itself as org.freedesktop.Notifications: in Xfce D-Bus
+    # could wake it instead of xfce4-notifyd and the session hung at startup. In Flow
+    # mako is started by nexora-flow-start, so D-Bus activation is not needed.
     rm -fv /usr/share/dbus-1/services/fr.emersion.mako.service
 }
 
 s_installer() {
-    # instalador em inglês e a gravar a sessão escolhida (as cópias da fase F ficaram antigas)
+    # installer in English and saving the chosen session (the phase F copies were outdated)
     I=$(dirname "$0")/installer
     install -vm755 $I/nexora-install-engine /usr/sbin/nexora-install-engine
     install -vm755 $I/nexora-installer /usr/bin/nexora-installer

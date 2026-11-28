@@ -24,12 +24,12 @@ def hexagon(cx, cy, r, rot=-90):
 def main():
     out = sys.argv[1]
     w, h = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (2560, 1440)
-    app = QGuiApplication(sys.argv[:1])  # noqa: F841 (precisa de existir para as fontes)
+    app = QGuiApplication(sys.argv[:1])  # noqa: F841 (must exist for the fonts)
     img = QImage(w, h, QImage.Format.Format_RGB32)
     p = QPainter(img)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
 
-    # fundo: azul-noite com um brilho ciano à esquerda
+    # background: midnight blue with a cyan glow on the left
     g = QLinearGradient(0, 0, w, h)
     g.setColorAt(0, QColor("#0b1622"))
     g.setColorAt(1, QColor("#070b12"))
@@ -39,7 +39,7 @@ def main():
     glow.setColorAt(1, QColor(34, 184, 207, 0))
     p.fillRect(img.rect(), glow)
 
-    # padrão de hexágonos muito subtil
+    # very subtle hexagon pattern
     r = h / 22
     dx, dy = r * math.sqrt(3), r * 1.5
     p.setBrush(Qt.BrushStyle.NoBrush)
@@ -53,7 +53,7 @@ def main():
                 p.setPen(QPen(QColor(120, 210, 230, alpha), 1.2))
                 p.drawPath(hexagon(cx, cy, r * 0.94, rot=-30))
 
-    # logo grande: hexágono com o N
+    # big logo: hexagon with the N
     cx, cy, R = w * 0.30, h * 0.55, h * 0.20
     lg = QLinearGradient(cx - R, cy - R, cx + R, cy + R)
     lg.setColorAt(0, QColor("#22b8cf"))
@@ -63,7 +63,7 @@ def main():
     p.drawPath(hexagon(cx, cy, R * 1.12))
     p.setBrush(lg)
     p.drawPath(hexagon(cx, cy, R))
-    # o "N" (mesma geometria do ícone, escalada de 64x64)
+    # the "N" (same geometry as the icon, scaled from 64x64)
     s = R / 29
     ox, oy = cx - 32 * s, cy - 32 * s
     n = QPainterPath()
@@ -76,7 +76,7 @@ def main():
     p.setBrush(QColor("white"))
     p.drawPath(n)
 
-    # nome
+    # name
     f = QFont("DejaVu Sans", int(h * 0.075))
     f.setWeight(QFont.Weight.Light)
     f.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 118)

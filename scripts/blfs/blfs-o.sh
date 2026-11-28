@@ -1,8 +1,8 @@
 #!/bin/bash
-# Fase O (dentro do chroot, como root): acertos depois de testar o Flow na VM.
-#   localsearch (o Nautilus aborta sem o schema do indexador), portal GNOME (cor de destaque e
-#   tema escuro para as apps libadwaita, partilha de ecrã no niri), e reinstala os ficheiros
-#   do Flow, do login e do instalador que foram corrigidos.
+# Phase O (inside the chroot, as root): fixes after testing Flow in the VM.
+#   localsearch (Nautilus aborts without the indexer schema), GNOME portal (accent colour and
+#   dark theme for libadwaita apps, screen sharing in niri), and reinstalls the fixed
+#   Flow, login and installer files.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 F=$(dirname "$0")/flow
@@ -24,7 +24,7 @@ p_localsearch() {
 p_portalgnome() { mbuild; }
 
 s_portals() {
-    # niri: o portal GNOME primeiro (Settings com accent-color, ScreenCast, FileChooser), o GTK para o resto
+    # niri: the GNOME portal first (Settings with accent-color, ScreenCast, FileChooser), GTK for the rest
     cat > /usr/share/xdg-desktop-portal/niri-portals.conf << "EOF"
 [preferred]
 default=gnome;gtk;
@@ -35,7 +35,7 @@ EOF
 }
 
 s_fixes() {
-    # o libadwaita queixa-se do prefer-dark no settings.ini; o escuro vem do color-scheme (portal)
+    # libadwaita complains about prefer-dark in settings.ini; dark comes from color-scheme (portal)
     cat > /etc/gtk-4.0/settings.ini << "EOF"
 [Settings]
 gtk-icon-theme-name=Papirus-Dark

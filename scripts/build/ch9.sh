@@ -1,10 +1,10 @@
 #!/bin/bash
-# LFS 13.1, capítulo 9 (+ 11.1): configuração do sistema da Nexora (dentro do chroot, como root)
-# Rede por DHCP (systemd-networkd + resolved), hostname nexora, consola pt-latin1, LANG pt_PT.
+# LFS 13.1, chapter 9 (+ 11.1): Nexora system configuration (inside the chroot, as root)
+# DHCP networking (systemd-networkd + resolved), hostname nexora, pt-latin1 console, LANG pt_PT.
 source "$(dirname "$0")/lib.sh"
 
 s_network() {
-    # DHCP em qualquer placa com fio (en*, que é o nome que o QEMU/virtio dá)
+    # DHCP on any wired card (en*, which is the name QEMU/virtio gives)
     cat > /etc/systemd/network/10-eth-dhcp.network << "EOF"
 [Match]
 Name=en* eth*
@@ -15,9 +15,9 @@ DHCP=yes
 [DHCPv4]
 UseDomains=true
 EOF
-    # o resolved cria o stub; garantimos o symlink já
+    # resolved creates the stub; we make sure the symlink exists now
     ln -sfv /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
-    # não ficar 2 min à espera de rede no arranque
+    # don't wait 2 min for the network at boot
     systemctl disable systemd-networkd-wait-online || true
 
     echo nexora > /etc/hostname
@@ -35,7 +35,7 @@ EOF
 }
 
 s_console() {
-    # relógio da VM em UTC (o default do QEMU); fuso já é Europe/Lisbon desde a glibc
+    # VM clock in UTC (QEMU's default); the timezone is already Europe/Lisbon since glibc
     cat > /etc/adjtime << "EOF"
 0.0 0 0.0
 0
@@ -45,7 +45,7 @@ EOF
 KEYMAP=pt-latin1
 FONT=Lat2-Terminus16
 EOF
-    # sistema em inglês; teclado continua pt-latin1 e fuso Europe/Lisbon
+    # system in English; keyboard stays pt-latin1 and timezone Europe/Lisbon
     LC_ALL=en_US.UTF-8 locale charmap | grep -qx UTF-8
     cat > /etc/locale.conf << "EOF"
 LANG=en_US.UTF-8
@@ -106,18 +106,18 @@ EOF
 }
 
 s_systemd() {
-    # o getty limpa o ecrã antes do login (ecrã de login limpo)
+    # getty clears the screen before login (clean login screen)
     rm -rf /etc/systemd/system/getty@tty1.service.d
-    # mensagens do kernel não aparecem por cima do login (só erros a sério)
+    # kernel messages don't show up over the login prompt (only real errors)
     mkdir -pv /etc/sysctl.d
     echo "kernel.printk = 3 3 3 3" > /etc/sysctl.d/10-console-messages.conf
 }
 
 s_bash() {
-    # ficheiros de arranque da bash (BLFS 'The Bash Shell Startup Files', simplificado)
+    # bash startup files (BLFS 'The Bash Shell Startup Files', simplified)
     cat >> /etc/profile << "EOF"
 
-# Nexora: profile.d, umask e bashrc
+# Nexora: profile.d, umask and bashrc
 umask 022
 for script in /etc/profile.d/*.sh ; do
     [ -r "$script" ] && . "$script"
@@ -126,7 +126,7 @@ unset script
 [ -n "$BASH_VERSION" ] && [ -r /etc/bashrc ] && . /etc/bashrc
 EOF
     mkdir -p /etc/profile.d
-    # utilizadores normais também com /usr/sbin no PATH (shutdown, reboot, ip...)
+    # normal users also get /usr/sbin in PATH (shutdown, reboot, ip...)
     cat > /etc/profile.d/nexora-path.sh << "EOF"
 case ":$PATH:" in *:/usr/sbin:*) ;; *) PATH=$PATH:/usr/sbin ;; esac
 export PATH

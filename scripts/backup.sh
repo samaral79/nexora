@@ -1,6 +1,6 @@
 #!/bin/bash
-# Snapshot do sistema da Nexora (root). Uso: sudo ./scripts/backup.sh <nome>
-# Desmonta os FS virtuais primeiro. Não inclui /sources (descarrega-se de novo) nem a ESP.
+# Snapshot of the Nexora system (root). Usage: sudo ./scripts/backup.sh <name>
+# Unmounts the virtual filesystems first. Does not include /sources (downloaded again) or the ESP.
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
 [ "$EUID" -eq 0 ] || { echo "corre com sudo"; exit 1; }

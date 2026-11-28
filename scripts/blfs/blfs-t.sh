@@ -1,9 +1,9 @@
 #!/bin/bash
-# Fase T (dentro do chroot, como root): o que um utilizador normal sente logo a falta.
-#   Impressoras: CUPS + filtros da OpenPrinting + cups-browsed (as impressoras de rede aparecem
-#   sozinhas) + Avahi/nss-mdns; sem drivers para quase todas (IPP Everywhere / AirPrint).
-#   Firewall: nftables com regras simples (nada entra sem ser pedido; mDNS e Steam na rede local).
-#   Bloqueio: swayidle + swaylock pelo nexora-idle, que não bloqueia a meio de jogos nem vídeos.
+# Phase T (inside the chroot, as root): what a normal user misses right away.
+#   Printers: CUPS + OpenPrinting filters + cups-browsed (network printers show up
+#   by themselves) + Avahi/nss-mdns; no drivers needed for almost all of them (IPP Everywhere / AirPrint).
+#   Firewall: nftables with simple rules (nothing comes in unless requested; mDNS and Steam on the local network).
+#   Locking: swayidle + swaylock through nexora-idle, which does not lock in the middle of games or videos.
 source "$(dirname "$0")/lib.sh"
 B=blfs
 N=$(dirname "$0")
@@ -17,7 +17,7 @@ ac() {
     make install
 }
 
-# ---------------------------------------------------------------- base: USB e descoberta na rede
+# ---------------------------------------------------------------- base: USB and network discovery
 p_libusb() { ac; }
 p_libdaemon() { ac --docdir=/usr/share/doc/libdaemon-0.14; }
 p_avahi() {
@@ -36,7 +36,7 @@ p_avahi() {
 }
 p_nssmdns() {
     ac
-    # "impressora.local" resolve-se pelo Avahi; o mDNS do systemd-resolved sai do caminho
+    # "printer.local" is resolved by Avahi; systemd-resolved's mDNS steps aside
     grep -q mdns_minimal /etc/nsswitch.conf ||
         sed -i 's/^hosts:\s*mymachines /hosts:          mymachines mdns_minimal [NOTFOUND=return] /' /etc/nsswitch.conf
     grep -q mdns_minimal /etc/nsswitch.conf
@@ -44,7 +44,7 @@ p_nssmdns() {
     printf "[Resolve]\nMulticastDNS=no\n" > /etc/systemd/resolved.conf.d/50-nexora-avahi.conf
 }
 
-# ---------------------------------------------------------------- impressão
+# ---------------------------------------------------------------- printing
 p_qpdf() {
     mkdir nx-build && cd nx-build
     cmake -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release -D BUILD_STATIC_LIBS=OFF \
@@ -53,7 +53,7 @@ p_qpdf() {
     ninja install
 }
 p_gs() {
-    # usa as bibliotecas do sistema em vez das cópias velhas que vêm no tarball
+    # use the system libraries instead of the old copies bundled in the tarball
     rm -rf freetype lcms2mt jpeg libpng openjpeg zlib
     ./configure --prefix=/usr --disable-compile-inits --with-system-libtiff \
         CFLAGS="-O2 -fPIC"
@@ -71,7 +71,7 @@ p_cups() {
     make
     make install
     rm -rf /tmp/cupsinit
-    # quem gere impressoras: lpadmin (Definições), wheel (quem usa sudo) e o root
+    # who manages printers: lpadmin (Settings), wheel (sudo users) and root
     sed -i 's/^SystemGroup lpadmin$/SystemGroup lpadmin wheel root/' /etc/cups/cups-files.conf
     grep -q "^SystemGroup lpadmin wheel root" /etc/cups/cups-files.conf
     cat > /etc/pam.d/cups << "EOF"
@@ -81,7 +81,7 @@ account include system-account
 session include system-session
 # End /etc/pam.d/cups
 EOF
-    # os utilizadores da Nexora (grupo lpadmin) gerem impressoras nas Definições
+    # Nexora users (lpadmin group) manage printers in Settings
     for u in $(awk -F: '$3 >= 1000 && $3 < 60000 {print $1}' /etc/passwd); do usermod -aG lpadmin "$u"; done
     systemctl enable cups.socket cups.path cups.service
 }
@@ -91,14 +91,14 @@ p_pdfio() {
     make install
 }
 p_libcupsfilters() {
-    # master da OpenPrinting (commit fab9d52296, 2026-11-15): a 2.2.1 falha na contagem de páginas
-    # e no pdftopdf das páginas de teste/banners; o master já traz essas correções
-    autoreconf -fi   # o autogen.sh procura o libtoolize com o "which", que a Nexora não tem
+    # OpenPrinting master (commit fab9d52296, 2026-11-15): 2.2.1 fails at page counting
+    # and in pdftopdf for test pages/banners; master already has those fixes
+    autoreconf -fi   # autogen.sh looks for libtoolize with "which", which Nexora does not have
     ac --without-jpegxl --disable-mutool --docdir=/usr/share/doc/libcupsfilters-2.2.1-git
 }
 p_libppd() { ac --disable-mutool --with-cups-rundir=/run/cups --enable-ppdc-utils --docdir=/usr/share/doc/libppd-2.1.1; }
 p_cupsfilters() {
-    # o foomatic-rip ainda usa protótipos "()" do C antigo, que o GCC 16 (C23) recusa
+    # foomatic-rip still uses old C "()" prototypes, which GCC 16 (C23) rejects
     CFLAGS="${CFLAGS:--O2} -std=gnu17" ac --disable-mutool --docdir=/usr/share/doc/cups-filters-2.0.1
 }
 p_cupsbrowsed() {
@@ -118,7 +118,7 @@ p_nftables() {
     systemctl enable nftables.service
 }
 
-# ---------------------------------------------------------------- bloqueio do ecrã
+# ---------------------------------------------------------------- screen locking
 p_swayidle() {
     mkdir nx-build && cd nx-build
     meson setup .. --prefix=/usr --buildtype=release -D man-pages=disabled -D logind=enabled \
@@ -148,7 +148,7 @@ pkg  T.03-avahi         $B/avahi-0.9-rc5.tar.gz                p_avahi
 pkg  T.04-nss-mdns      $B/nss-mdns-0.15.1.tar.gz              p_nssmdns
 pkg  T.05-qpdf          $B/qpdf-12.4.2.tar.gz                  p_qpdf
 pkg  T.07-cups          $B/cups-2.4.20-source.tar.gz           p_cups
-# o Ghostscript vem depois do CUPS: só assim ganha os dispositivos de impressora (appleraster, pwgraster)
+# Ghostscript comes after CUPS: only then does it get the printer devices (appleraster, pwgraster)
 pkg  T.07a-ghostscript  $B/ghostscript-10.08.0.tar.gz          p_gs
 pkg  T.07b-pdfio        $B/pdfio-1.6.6.tar.gz                  p_pdfio
 pkg  T.08-libcupsfilters $B/libcupsfilters-fab9d52296.tar.gz    p_libcupsfilters

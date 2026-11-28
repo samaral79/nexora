@@ -1,8 +1,8 @@
 #!/bin/bash
-# LFS 13.1, capítulo 6: ferramentas temporárias, compiladas em modo cruzado (a correr como lfs)
+# LFS 13.1, chapter 6: temporary tools, cross-compiled (running as lfs)
 source "$(dirname "$0")/lib.sh"
 
-# Configure padrão para pacotes autotools com build-aux/config.guess
+# Standard configure for autotools packages with build-aux/config.guess
 std() {
     ./configure --prefix=/usr --host=$LFS_TGT --build=$(build-aux/config.guess) "$@"
     make

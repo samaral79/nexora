@@ -1,10 +1,10 @@
-/* Nexora — ecrã de login (lightdm-gtk-greeter). Tema "Nexora-Login": o Nexora (escuro) + este cartão. */
+/* Nexora — login screen (lightdm-gtk-greeter). "Nexora-Login" theme: Nexora (dark) + this card. */
 @import url("../../Nexora/gtk-3.0/gtk-dark.css");
 
 @define-color nx_cyan #22b8cf;
 @define-color nx_violet #7b5cff;
 
-/* barra de cima: transparente, só texto */
+/* top bar: transparent, text only */
 #panel_window,
 #panel_window menubar,
 #panel_window menubar > menuitem {
@@ -17,12 +17,12 @@
 #panel_window { padding: 6px 10px; }
 #clock_label { font-weight: 700; }
 
-/* o cartão do login */
+/* the login card */
 #login_window {
   background-color: rgba(10, 18, 30, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 24px;
-  box-shadow: none;   /* a sombra sai cortada em retângulo pela janela do greeter */
+  box-shadow: none;   /* the shadow gets clipped into a rectangle by the greeter window */
   padding: 10px;
 }
 #login_window #content_frame,
@@ -89,7 +89,7 @@
 #greeter_infobar { border-radius: 12px; }
 #message_label { color: #ff8a80; }
 
-/* menus (sessão, energia, idioma) */
+/* menus (session, power, language) */
 menu, .menu, .context-menu {
   background-color: rgba(14, 24, 38, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.09);

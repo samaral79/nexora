@@ -1,12 +1,12 @@
-//! Nexora Build — monitor gráfico do build da Nexora Linux (Rust + Slint, render por software).
+//! Nexora Build — graphical monitor for the Nexora Linux build (Rust + Slint, software rendering).
 //!
-//! Lê, sem root:
-//!   /mnt/lfs/sources/.done e .logs        -> estado de cada pacote
-//!   scripts/build/*.sh, scripts/blfs/*.sh -> ordem dos pacotes por fase
-//!   journal do serviço nexora-build       -> horas de início e durações
-//!   cgroup do serviço                     -> memória e CPU do build
-//! Quando a imagem está desmontada mostra o último estado guardado em ~/.cache.
-//! Uso: nexora-monitor [--hidden]   (NEXORA_PROJ=<pasta do projeto> para outra árvore)
+//! Reads, without root:
+//!   /mnt/lfs/sources/.done and .logs      -> state of each package
+//!   scripts/build/*.sh, scripts/blfs/*.sh -> package order per phase
+//!   nexora-build service journal          -> start times and durations
+//!   service cgroup                        -> build memory and CPU
+//! When the image is unmounted it shows the last state saved in ~/.cache.
+//! Usage: nexora-monitor [--hidden]   (NEXORA_PROJ=<project dir> for another tree)
 
 slint::include_modules!();
 
@@ -62,12 +62,12 @@ const PHASES: &[(&str, &str, &str)] = &[
     ("blfs-v", "Nexora · desempenho", "blfs/blfs-v.sh"),
     ("blfs-w", "Nexora · mais jogo", "blfs/blfs-w.sh"),
 ];
-// fases que correm dentro do chroot (as que o Retomar sabe relançar): tudo menos os caps. 5 e 6
+// phases that run inside the chroot (the ones Resume can restart): everything except ch. 5 and 6
 fn chroot_phase(k: &str) -> bool {
     k != "ch5" && k != "ch6"
 }
 
-// ------------------------------------------------------------------ utilitários
+// ------------------------------------------------------------------ utilities
 fn now() -> f64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
 }
@@ -106,7 +106,7 @@ fn is_mounted(p: &str) -> bool {
 
 fn disk_usage(p: &str) -> Option<(u64, u64)> {
     let c = CString::new(p).ok()?;
-    // SAFETY: statvfs só escreve na struct que lhe passamos
+    // SAFETY: statvfs only writes to the struct we pass it
     unsafe {
         let mut s: libc::statvfs = std::mem::zeroed();
         if libc::statvfs(c.as_ptr(), &mut s) != 0 {
@@ -119,7 +119,7 @@ fn disk_usage(p: &str) -> Option<(u64, u64)> {
 }
 
 fn local_hm(t: f64) -> String {
-    // SAFETY: localtime_r só escreve no tm que lhe passamos
+    // SAFETY: localtime_r only writes to the tm we pass it
     unsafe {
         let tt = t as libc::time_t;
         let mut tm: libc::tm = std::mem::zeroed();
@@ -132,7 +132,7 @@ fn mtime(p: &Path) -> SystemTime {
     std::fs::metadata(p).and_then(|m| m.modified()).unwrap_or(UNIX_EPOCH)
 }
 
-/// Lança um processo sem esperar por ele (e sem deixar zombies).
+/// Starts a process without waiting for it (and without leaving zombies).
 fn spawn(cmd: &str, args: &[&str]) {
     if let Ok(mut c) = Command::new(cmd).args(args).stdin(Stdio::null()).spawn() {
         std::thread::spawn(move || {
@@ -152,7 +152,7 @@ fn output(cmd: &str, args: &[&str]) -> String {
 }
 
 fn notify(title: &str, body: &str, urgent: bool) {
-    // caminho absoluto: o tema hicolor do utilizador não tem index.theme e o nome não resolve
+    // absolute path: the user's hicolor theme has no index.theme and the name does not resolve
     let icon = std::env::var("HOME").map(|h| format!("{h}/.local/share/icons/hicolor/scalable/apps/nexora-monitor.svg"))
         .unwrap_or_default();
     spawn("notify-send", &["-a", "Nexora Build", "-i", &icon, "-u",
@@ -204,10 +204,10 @@ impl Re {
     }
 }
 
-// ------------------------------------------------------------------ dados
+// ------------------------------------------------------------------ data
 #[derive(Default)]
 struct Data {
-    phases: Vec<(String, String, Vec<String>)>, // (chave, nome, ids)
+    phases: Vec<(String, String, Vec<String>)>, // (key, name, ids)
     order: Vec<String>,
     phase_of: HashMap<String, String>,
     starts: HashMap<String, f64>,
@@ -314,7 +314,7 @@ impl Data {
     }
 }
 
-// ------------------------------------------------------------------ símbolo
+// ------------------------------------------------------------------ tray icon
 fn status_icon(tree: &resvg::usvg::Tree, status: &str, frac: f32, size: u32) -> tiny_skia::Pixmap {
     use tiny_skia::{FillRule, Paint, PathBuilder, Rect, Transform};
     let mut pm = tiny_skia::Pixmap::new(size, size).unwrap();
@@ -340,13 +340,13 @@ fn status_icon(tree: &resvg::usvg::Tree, status: &str, frac: f32, size: u32) -> 
         pb.push_circle(x + w - rr, y + rr, rr);
         pb
     };
-    // barra de progresso em baixo
+    // progress bar at the bottom
     let h = (size / 9).max(2) as f32;
     paint.set_color_rgba8(128, 128, 128, 140);
     fill(&mut pm, capsule(0.0, sz - h, sz, h), &paint);
     paint.set_color_rgba8(r, g, b, 255);
     fill(&mut pm, capsule(0.0, sz - h, (sz * frac).max(h), h), &paint);
-    // ponto de estado
+    // status dot
     let d = (sz * 0.36).floor().max(5.0);
     let mut pb = PathBuilder::new();
     pb.push_circle(sz - d / 2.0 - 1.0, sz - h - d / 2.0 - 1.0, d / 2.0 + 1.0);
@@ -366,7 +366,7 @@ fn pixmap_rgba(pm: &tiny_skia::Pixmap) -> Vec<u8> {
     }).collect()
 }
 
-// ------------------------------------------------------------------ painel (StatusNotifierItem)
+// ------------------------------------------------------------------ tray (StatusNotifierItem)
 struct NxTray {
     ui: slint::Weak<AppWindow>,
     icon: Vec<ksni::Icon>,
@@ -444,7 +444,7 @@ struct App {
     told_tray: bool,
     shown: bool,
     pending: Pending,
-    // último estado (para redesenhar a lista sem reler tudo)
+    // last state (to redraw the list without rereading everything)
     snap_done: HashSet<String>,
     status: &'static str,
     active: bool,
@@ -517,7 +517,7 @@ impl App {
         let sn = self.snapshot();
         let (done, logs) = (&sn.done, &sn.logs);
 
-        // pacote atual: o último 🔨 do journal ainda sem ✔/✘; senão o log mais recente sem .done
+        // current package: the last 🔨 in the journal still without ✔/✘; otherwise the newest log without .done
         let mut cur = None;
         if active {
             if let Some(ls) = &self.d.last_start {
@@ -542,7 +542,7 @@ impl App {
         ui.set_n_done(n_done as i32);
         ui.set_n_total(total as i32);
 
-        // estado geral
+        // overall state
         let status: &'static str = if active {
             "A compilar"
         } else if cur.is_some() && !svc.result.is_empty() && svc.result != "success" {
@@ -558,7 +558,7 @@ impl App {
         ui.set_status_color(rgb(status_hex(status)));
         ui.set_active(active);
 
-        // subtítulo e relógio
+        // subtitle and clock
         let ph_cur = cur.as_ref().and_then(|c| self.d.phase_of.get(c).cloned());
         let label = self.label_of(ph_cur.as_deref());
         if !sn.mounted {
@@ -574,7 +574,7 @@ impl App {
             _ => "".into(),
         });
 
-        // fases
+        // phases
         let rows: Vec<PhaseRow> = self.d.phases.iter().map(|(k, l, ids)| PhaseRow {
             label: l.into(),
             done: ids.iter().filter(|i| done.contains(*i)).count() as i32,
@@ -583,7 +583,7 @@ impl App {
         }).collect();
         sync_model(&self.phases_m, rows);
 
-        // pacote atual
+        // current package
         let spin = SPIN[(self.tick % 4) as usize];
         let mut cur_time = String::new();
         if let Some(c) = &cur {
@@ -602,7 +602,7 @@ impl App {
                 ui.set_cur_spin_color(rgb(if failed { RED } else { AMBER }));
                 info = format!("{c} · {}", if failed { "falhou — vê o log abaixo" } else { "parado a meio, retoma quando quiseres" });
             }
-            // a seguir: o resto desta fase e das fases seguintes da cadeia
+            // next up: the rest of this phase and of the following phases in the chain
             let ids_of: HashMap<&str, &Vec<String>> = self.d.phases.iter().map(|(k, _, ids)| (k.as_str(), ids)).collect();
             let chain: Vec<String> = if svc.chain.is_empty() {
                 self.d.phases.iter().map(|p| p.0.clone()).collect()
@@ -645,7 +645,7 @@ impl App {
             self.refresh_log(ui, false);
         }
 
-        // notificações: fim de fase e fim do serviço
+        // notifications: end of phase and end of the service
         if let Some(p) = self.prev_events {
             for txt in self.d.events.iter().skip(p) {
                 notify("Nexora Linux", txt, false);
@@ -664,7 +664,7 @@ impl App {
         }
         self.prev_status = Some(status);
 
-        // símbolo do painel e da janela
+        // tray and window icon
         let frac = if total > 0 { n_done as f32 / total as f32 } else { 0.0 };
         let pct = (frac * 100.0) as u32;
         let new_icon = self.icon_key != Some((status, pct));
@@ -876,7 +876,7 @@ impl App {
     }
 }
 
-/// Atualiza um modelo só onde mudou (a lista não salta nem pisca).
+/// Updates a model only where it changed (the list does not jump or flicker).
 fn sync_model<T: Clone + PartialEq + 'static>(m: &VecModel<T>, rows: Vec<T>) {
     if m.row_count() != rows.len() {
         m.set_vec(rows);
@@ -900,9 +900,9 @@ fn main() {
     let hidden = std::env::args().any(|a| a == "--hidden");
     let proj = project_dir();
     let ui = AppWindow::new().expect("não consegui abrir a janela");
-    // só depois de haver plataforma (antes disto falha); tem de ser antes de mostrar a janela
+    // only once there is a platform (it fails before that); must be before showing the window
     let _ = slint::set_xdg_app_id("nexora-monitor");
-    // a letra mono do sistema (o Slint não resolve o alias "monospace" do fontconfig)
+    // the system mono font (Slint does not resolve fontconfig's "monospace" alias)
     let mono = output("fc-match", &["-f", "%{family[0]}", "monospace"]);
     if !mono.trim().is_empty() {
         ui.set_mono_font(mono.trim().into());
@@ -942,12 +942,12 @@ fn main() {
         ui.set_pkgs(ModelRc::from(a.pkgs_m.clone()));
     }
 
-    // símbolo no painel (se não houver painel com StatusNotifier, fica só a janela)
+    // tray icon (if there is no panel with StatusNotifier, only the window stays)
     let tray = NxTray { ui: ui.as_weak(), icon: Vec::new(), tip: Default::default(), active: false, shown: false };
     app.borrow_mut().tray = tray.spawn().ok();
     let has_tray = app.borrow().tray.is_some();
 
-    // ---------- ações
+    // ---------- actions
     let w = ui.as_weak();
     let a = app.clone();
     let with = move |f: fn(&mut App, &AppWindow)| {
@@ -995,7 +995,7 @@ fn main() {
             ui.set_dlg_visible(false);
             let mut a = a.borrow_mut();
             match std::mem::replace(&mut a.pending, Pending::Nothing) {
-                Pending::Stop if yes => spawn("systemctl", &["stop", UNIT]), // o polkit pede a senha
+                Pending::Stop if yes => spawn("systemctl", &["stop", UNIT]), // polkit asks for the password
                 Pending::Resume(ph) if yes => {
                     let script = a.scripts.join("build-bg.sh");
                     let mut args: Vec<&str> = vec![script.to_str().unwrap_or("")];
@@ -1031,7 +1031,7 @@ fn main() {
         });
     }
     {
-        // fechar a janela deixa o monitor no painel; "Sair do monitor" no menu do símbolo fecha mesmo
+        // closing the window leaves the monitor in the tray; "Quit monitor" in the tray menu really quits
         let (w, a) = (ui.as_weak(), app.clone());
         ui.window().on_close_requested(move || {
             let mut a = a.borrow_mut();
@@ -1052,7 +1052,7 @@ fn main() {
         });
     }
 
-    // ---------- arranque
+    // ---------- startup
     {
         let mut a = app.borrow_mut();
         a.shown = !(hidden && has_tray);

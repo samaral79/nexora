@@ -1,11 +1,11 @@
 #!/bin/bash
-# Testa a ISO da Nexora no QEMU com um disco vazio de 24 GB para instalar (não precisa de root).
-# O disco arranca primeiro: vazio cai para a ISO, depois de instalar arranca o sistema (como tirar a pen).
-# Uso: ./scripts/iso/test-iso.sh [--bios] [--disk] [--headless] [--fresh]
-#   --bios      arranca em BIOS (SeaBIOS) em vez de UEFI
-#   --disk      arranca só do disco instalado (sem a ISO)
-#   --headless  sem janela; consola série em vm/iso-serial.log
-#   --fresh     apaga o disco de teste antes de arrancar
+# Tests the Nexora ISO in QEMU with an empty 24 GB disk to install to (no root needed).
+# The disk boots first: when empty it falls through to the ISO; after installing it boots the system (like pulling the USB stick).
+# Usage: ./scripts/iso/test-iso.sh [--bios] [--disk] [--headless] [--fresh]
+#   --bios      boot with BIOS (SeaBIOS) instead of UEFI
+#   --disk      boot only from the installed disk (no ISO)
+#   --headless  no window; serial console in vm/iso-serial.log
+#   --fresh     wipe the test disk before booting
 set -euo pipefail
 source "$(dirname "$0")/../config.sh"
 ISO=$PROJ/iso/nexora-13.1-x86_64.iso

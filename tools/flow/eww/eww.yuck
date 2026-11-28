@@ -1,5 +1,5 @@
-;; Nexora Flow — barra, doca, definições rápidas e calendário (eww).
-;; Cópia pessoal: cp -r /usr/share/nexora-flow/eww ~/.config/eww
+;; Nexora Flow — bar, dock, quick settings and calendar (eww).
+;; Personal copy: cp -r /usr/share/nexora-flow/eww ~/.config/eww
 
 (defvar EWW "eww -c /usr/share/nexora-flow/eww")
 (defvar PANEL "/usr/share/icons/Papirus-Dark/24x24/panel")
@@ -13,7 +13,7 @@
 (defpoll day :interval "60s" "date '+%a %d %b'")
 (defpoll today :interval "60s" "date '+%A, %d %B'")
 
-;; ================================================================= barra
+;; ================================================================= bar
 (defwidget launcher []
   (button :class "launcher" :tooltip "Apps (Super+Space)" :onclick "fuzzel &"
     (image :path "/usr/share/icons/hicolor/scalable/apps/nexora.svg" :image-width 18 :image-height 18)))
@@ -58,7 +58,7 @@
   :namespace "nexora-bar"
   (centerbox :class "bar" (left) (center) (right)))
 
-;; ================================================================= doca
+;; ================================================================= dock
 (defwidget app [icon cmd name id]
   (button :class "app" :tooltip name :onclick "${cmd} &"
     (box :orientation "v" :space-evenly false :spacing 2
@@ -84,7 +84,7 @@
     (box :class "sep")
     (app :icon "${APPS}/applications-all.svg" :cmd "fuzzel" :name "All apps" :id "-")))
 
-;; ================================================================= definições rápidas
+;; ================================================================= quick settings
 (defwidget tile [icon label sub active cmd]
   (button :class {active ? "tile on" : "tile"} :onclick cmd
     (box :space-evenly false :spacing 10
@@ -144,7 +144,7 @@
               :active {st.profile == "power-saver" || st.profile == "performance"}
               :cmd "nexora-flow-power")))))
 
-;; ================================================================= energia
+;; ================================================================= power
 (defwidget pitem [icon text cmd]
   (button :class "pitem" :onclick "${EWW} close powermenu; ${cmd}"
     (box :space-evenly false :spacing 12
@@ -165,7 +165,7 @@
     (pitem :icon "/usr/share/icons/Papirus/24x24/apps/system-shutdown.svg" :text "Shut down" :cmd "systemctl poweroff")
     (button :class "pitem cancel" :onclick "${EWW} close powermenu" (label :text "Cancel"))))
 
-;; ================================================================= calendário
+;; ================================================================= calendar
 (defwindow calendar
   :monitor 0
   :geometry (geometry :x "0" :y "6px" :width "300px" :anchor "top center")

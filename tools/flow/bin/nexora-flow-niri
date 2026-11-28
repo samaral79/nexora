@@ -9,8 +9,8 @@ import subprocess
 import sys
 import time
 
-workspaces = {}   # id -> dict do niri
-windows = {}      # id -> dict do niri
+workspaces = {}   # id -> niri dict
+windows = {}      # id -> niri dict
 focused = None
 last = None
 
@@ -33,10 +33,10 @@ def emit():
     f = windows.get(focused) or {}
     data = {
         "ws": [{"idx": w["idx"], "active": bool(w.get("is_active")), "windows": count.get(w["id"], 0)} for w in ws],
-        # apps X11 (xwayland-satellite) às vezes não têm título: mostra-se o nome da app
+        # X11 apps (xwayland-satellite) sometimes have no title: show the app name
         "title": (f.get("title") or pretty_app(f.get("app_id")))[:80],
         "app": f.get("app_id") or "",
-        # apps abertas (para os pontos da doca), em minúsculas para comparar à vontade
+        # open apps (for the dock dots), lowercase for easy comparison
         "apps": sorted({(w.get("app_id") or "").lower() for w in windows.values()} - {""}),
     }
     line = json.dumps(data, ensure_ascii=False)
@@ -95,7 +95,7 @@ def main():
                     continue
         except FileNotFoundError:
             pass
-        time.sleep(2)   # o niri reiniciou ou ainda não arrancou
+        time.sleep(2)   # niri restarted or has not started yet
 
 
 if __name__ == "__main__":

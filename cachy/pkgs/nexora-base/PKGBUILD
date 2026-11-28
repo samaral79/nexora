@@ -1,9 +1,9 @@
-# Nexora: a marca e as escolhas do sistema por cima do CachyOS.
-#   os-release da Nexora (repõe-se quando o pacote filesystem é atualizado), sudo para o grupo
-#   wheel, firewall (nftables), escolha do driver das NVIDIA no arranque, GameMode e memória para
-#   jogar, aspeto por omissão (GTK, fontes, apps por omissão) e o Xfce com o painel da Nexora.
+# Nexora: the branding and system choices on top of CachyOS.
+#   Nexora os-release (restored whenever the filesystem package is updated), sudo for the wheel
+#   group, firewall (nftables), NVIDIA driver selection at boot, GameMode and memory tuning for
+#   gaming, default look (GTK, fonts, default apps) and Xfce with the Nexora panel.
 pkgname=nexora-base
-pkgver=2026.11.20
+pkgver=2026.11.21
 pkgrel=1
 pkgdesc="Nexora Linux: marca, configurações e afinações do sistema"
 arch=(any)
@@ -14,7 +14,7 @@ install=nexora-base.install
 
 package() {
     local d="$pkgdir"
-    # marca
+    # branding
     install -Dm644 "$startdir/os-release" "$d/usr/share/nexora/os-release"
     install -Dm644 /dev/stdin "$d/usr/share/libalpm/hooks/95-nexora-os-release.hook" << "EOF"
 [Trigger]
@@ -30,11 +30,11 @@ When = PostTransaction
 Exec = /usr/bin/cp -f /usr/share/nexora/os-release /usr/lib/os-release
 EOF
 
-    # sudo para o grupo wheel (o utilizador criado pelo instalador está nele)
+    # sudo for the wheel group (the user created by the installer is in it)
     install -Dm440 /dev/stdin "$d/etc/sudoers.d/10-nexora-wheel" <<< '%wheel ALL=(ALL:ALL) ALL'
     chmod 750 "$d/etc/sudoers.d"
 
-    # firewall: nada entra sem ser pedido (mDNS e Steam na rede local)
+    # firewall: nothing comes in unless requested (mDNS and Steam on the local network)
     install -Dm644 "$startdir/nftables.conf" "$d/usr/share/nexora/nftables.conf"
     install -Dm644 /dev/stdin "$d/usr/lib/systemd/system/nftables.service.d/nexora.conf" << "EOF"
 [Service]
@@ -45,7 +45,7 @@ ExecReload=
 ExecReload=/usr/bin/nft -f /usr/share/nexora/nftables.conf
 EOF
 
-    # NVIDIA: RTX 20 / GTX 16 em diante com o driver NVIDIA, as mais antigas com o nouveau
+    # NVIDIA: RTX 20 / GTX 16 and newer use the NVIDIA driver, older cards use nouveau
     install -Dm755 "$startdir/files/flow/gpu/nexora-gpu-select" "$d/usr/lib/nexora/nexora-gpu-select"
     sed 's|/usr/libexec/nexora-gpu-select|/usr/lib/nexora/nexora-gpu-select|' \
         "$startdir/files/flow/gpu/nexora-gpu-select.service" \
@@ -55,10 +55,10 @@ EOF
     install -Dm644 "$startdir/files/flow/gpu/nvidia-nexora.conf" "$d/usr/lib/modprobe.d/nvidia-nexora.conf"
     install -Dm644 "$startdir/files/flow/gpu/gpu.conf" "$d/etc/nexora/gpu.conf"
     install -Dm644 "$startdir/nvidia-open-ids" "$d/usr/share/nexora/nvidia-open-ids"
-    # o nvidia-utils põe o nouveau na lista negra; aqui quem decide é o nexora-gpu-select
+    # nvidia-utils blacklists nouveau; here nexora-gpu-select decides
     install -Dm644 /dev/null "$d/etc/modprobe.d/nvidia-utils.conf"
 
-    # jogos: o jogo com nice -10 (GameMode) e menos trabalho de memória em fundo a meio do jogo
+    # gaming: the game runs at nice -10 (GameMode) with less background memory work mid-game
     install -Dm644 /dev/stdin "$d/etc/gamemode.ini" << "EOF"
 ; Nexora: valores do sistema. Para mudar, copia para ~/.config/gamemode.ini
 [general]
@@ -73,7 +73,7 @@ vm.watermark_boost_factor = 0
 EOF
     install -Dm644 /dev/stdin "$d/etc/security/limits.d/10-nexora-gamemode.conf" <<< '@wheel - nice -10'
 
-    # aspeto por omissão
+    # default look
     install -Dm644 /dev/stdin "$d/usr/share/glib-2.0/schemas/90_nexora.gschema.override" << "EOF"
 [org.gnome.desktop.interface]
 color-scheme='prefer-dark'
@@ -116,21 +116,22 @@ EOF
 ntfs_drivers=ntfs3,ntfs
 ntfs3_defaults=uid=$UID,gid=$GID,windows_names,prealloc
 EOF
-    # agente do polkit (pedidos de senha) nas sessões gráficas
+    # polkit agent (password prompts) in graphical sessions
     install -Dm644 /dev/stdin "$d/etc/xdg/autostart/polkit-gnome-authentication-agent-1.desktop" << "EOF"
 [Desktop Entry]
 Type=Application
 Name=PolicyKit Authentication Agent
 Exec=/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
 NoDisplay=true
+NotShowIn=KDE;
 X-GNOME-AutoRestart=true
 EOF
 
-    # Xfce: painel, doca e tema da Nexora como valores por omissão (/etc/xdg/nexora vem primeiro)
+    # Xfce: Nexora panel, dock and theme as defaults (/etc/xdg/nexora comes first)
     install -dm755 "$d/etc/xdg/nexora"
     cp -r "$startdir/xfce4" "$d/etc/xdg/nexora/"
     install -Dm644 /dev/stdin "$d/etc/profile.d/nexora-xdg.sh" << "EOF"
-# Nexora: as predefinições da Nexora (Xfce) ganham às dos pacotes
+# Nexora: the Nexora defaults (Xfce) take precedence over the packages' ones
 case ":${XDG_CONFIG_DIRS:-/etc/xdg}:" in *:/etc/xdg/nexora:*) ;; *)
     export XDG_CONFIG_DIRS="/etc/xdg/nexora:${XDG_CONFIG_DIRS:-/etc/xdg}" ;; esac
 EOF

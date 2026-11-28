@@ -1,5 +1,5 @@
 #!/bin/bash
-# Compila o Nexora Build (Rust) e põe-no no menu do KDE (só para este utilizador).
+# Builds Nexora Build (Rust) and adds it to the KDE menu (for this user only).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 cargo build --release --manifest-path "$HERE/Cargo.toml"

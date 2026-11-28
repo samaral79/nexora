@@ -1,4 +1,4 @@
-// Nexora Flow — barra flutuante, doca, definições rápidas, energia e calendário
+// Nexora Flow — floating bar, dock, quick settings, power and calendar
 $glass: rgba(10, 18, 30, 0.78);
 $card: rgba(14, 24, 38, 0.92);
 $raise: rgba(255, 255, 255, 0.06);
@@ -25,7 +25,7 @@ tooltip {
 
 .small { font-size: 9pt; color: $dim; }
 
-// ---------------------------------------------------------------- barra
+// ---------------------------------------------------------------- bar
 .bar {
   background-color: $glass;
   border: 1px solid $line;
@@ -78,7 +78,7 @@ tooltip {
   &:hover { background-color: $raise2; }
 }
 
-// ---------------------------------------------------------------- doca
+// ---------------------------------------------------------------- dock
 .dock {
   background-color: $glass;
   border: 1px solid $line;
@@ -110,7 +110,7 @@ tooltip {
   background-color: $line;
 }
 
-// ---------------------------------------------------------------- painéis (definições rápidas, energia, calendário)
+// ---------------------------------------------------------------- panels (quick settings, power, calendar)
 .qs {
   background-color: $card;
   border: 1px solid $line;

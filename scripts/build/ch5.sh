@@ -1,5 +1,5 @@
 #!/bin/bash
-# LFS 13.1, capítulo 5: toolchain cruzada (a correr como lfs)
+# LFS 13.1, chapter 5: cross toolchain (running as lfs)
 source "$(dirname "$0")/lib.sh"
 
 binutils_pass1() {
@@ -78,7 +78,7 @@ glibc() {
     make DESTDIR=$LFS install
     sed '/RTLDLIST=/s@/usr@@g' -i $LFS/usr/bin/ldd
 
-    # Sanity check do livro: o toolchain cruzado tem de linkar contra o glibc novo
+    # Sanity check from the book: the cross toolchain must link against the new glibc
     echo 'int main(){}' | $LFS_TGT-gcc -x c - -v -Wl,--verbose &> dummy.log
     $LFS_TGT-readelf -l a.out | grep ': /lib' | tee /dev/stderr \
         | grep -q 'Requesting program interpreter: /lib64/ld-linux-x86-64.so.2'

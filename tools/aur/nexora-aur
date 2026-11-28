@@ -1,12 +1,12 @@
 #!/bin/bash
-# nexora-aur — o AUR na Nexora, isolado num contentor Arch.
+# nexora-aur — the AUR on Nexora, isolated in an Arch container.
 #
-# O Arch vive em /var/lib/nexora-aur/arch e nunca toca no /usr da Nexora:
-#   - instalar/atualizar/remover corre como root dentro do contentor (systemd-nspawn), com o yay;
-#   - as apps correm como tu, numa sandbox (bwrap) com o Arch só de leitura, a tua pasta pessoal,
-#     o ecrã (Wayland/X11), o som (PipeWire) e a GPU;
-#   - as apps instaladas aparecem no menu e no terminal (exportadas para /var/lib/nexora-aur/exports).
-# Se algo correr mal, "nexora-aur destroy" apaga o contentor e o sistema fica como estava.
+# Arch lives in /var/lib/nexora-aur/arch and never touches Nexora's /usr:
+#   - install/update/remove runs as root inside the container (systemd-nspawn), with yay;
+#   - apps run as you, in a sandbox (bwrap) with Arch read-only, your home folder,
+#     the display (Wayland/X11), sound (PipeWire) and the GPU;
+#   - installed apps show up in the menu and the terminal (exported to /var/lib/nexora-aur/exports).
+# If something goes wrong, "nexora-aur destroy" deletes the container and the system is left as it was.
 set -euo pipefail
 
 DIR=${NX_AUR_DIR:-/var/lib/nexora-aur}
@@ -42,7 +42,7 @@ As apps instaladas aparecem no menu com "(AUR)" no nome.
 EOF
 }
 
-# ------------------------------------------------------------------ utilitários
+# ------------------------------------------------------------------ utilities
 need_root() {
     if [ "$EUID" -ne 0 ]; then
         command -v pkexec > /dev/null || die "precisa de root (falta o pkexec)"
@@ -51,13 +51,13 @@ need_root() {
 }
 
 ready() { [ -x "$ROOT/usr/bin/yay" ]; }
-# os pacotes descarregados e as compilações já não fazem falta depois de instalados
+# downloaded packages and builds are no longer needed once installed
 clean_cache() {
     rm -rf "${1:-$ROOT}"/var/cache/pacman/pkg/* "${1:-$ROOT}"/var/lib/aurbuild/.cache/yay/*
 }
 ensure() { ready || die "o contentor ainda não existe — corre primeiro: nexora-aur setup"; }
 
-# systemd-nspawn sobre uma árvore (root dentro do contentor)
+# systemd-nspawn over a tree (root inside the container)
 nsp_in() {
     local tree=$1
     shift
@@ -65,7 +65,7 @@ nsp_in() {
         --console="$([ -t 0 ] && echo interactive || echo pipe)" -D "$tree" "$@"
 }
 nsp() { nsp_in "$ROOT" "$@"; }
-# como o utilizador de compilação (o makepkg/yay não aceitam root)
+# as the build user (makepkg/yay refuse to run as root)
 as_builder() {
     nsp -u aurbuild --chdir=/var/lib/aurbuild --setenv=HOME=/var/lib/aurbuild --setenv=LANG=C.UTF-8 "$@"
 }
@@ -93,7 +93,7 @@ cmd_setup() {
     curl -fsSL -o "$dl/sha256sums.txt" "$url/sha256sums.txt"
     (cd "$dl" && grep "  $f\$" sha256sums.txt | sha256sum -c --quiet -) || die "o ficheiro descarregado não bate certo"
     ok "soma SHA-256 confere"
-    # assinatura do Arch (se der para obter a chave pelo WKD; senão fica a soma acima)
+    # Arch signature (if the key can be fetched over WKD; otherwise the checksum above stays)
     if command -v gpg > /dev/null && curl -fsSL -o "$dl/$f.sig" "$url/$f.sig"; then
         export GNUPGHOME=$dl/gnupg
         mkdir -m700 "$GNUPGHOME"
@@ -116,18 +116,18 @@ cmd_setup() {
         > "$part/etc/pacman.d/mirrorlist"
     sed -i -e 's/^#Color/Color/' -e 's/^#\?ParallelDownloads.*/ParallelDownloads = 5/' \
            -e 's/^CheckSpace/#CheckSpace/' "$part/etc/pacman.conf"
-    # o pacman 7 isola os downloads com Landlock; sem ele no kernel (o da Nexora não o tem) falha
-    # tudo. O contentor já está isolado do sistema, por isso aí desliga-se essa sandbox do pacman.
+    # pacman 7 isolates downloads with Landlock; without it in the kernel (Nexora's has none) everything
+    # fails. The container is already isolated from the system, so that pacman sandbox is disabled there.
     grep -qw landlock /sys/kernel/security/lsm 2> /dev/null \
         || sed -i '/^\[options\]/a DisableSandbox' "$part/etc/pacman.conf"
     sed -i -e 's/^#\(en_US.UTF-8 UTF-8\)/\1/' -e 's/^#\(pt_PT.UTF-8 UTF-8\)/\1/' "$part/etc/locale.gen"
     echo 'LANG=C.UTF-8' > "$part/etc/locale.conf"
-    # pontos de montagem que a sandbox das apps usa (o Arch fica só de leitura)
+    # mount points the app sandbox uses (Arch stays read-only)
     for e in resolv.conf hosts localtime machine-id hostname; do
         [ -e "$part/etc/$e" ] || [ -L "$part/etc/$e" ] || touch "$part/etc/$e"
         if [ -L "$part/etc/$e" ]; then rm -f "$part/etc/$e"; touch "$part/etc/$e"; fi
     done
-    # letras da Nexora dentro do contentor
+    # Nexora fonts inside the container
     install -d "$part/etc/fonts"
     cat > "$part/etc/fonts/local.conf" << "EOF"
 <?xml version="1.0"?>
@@ -136,7 +136,7 @@ cmd_setup() {
   <dir>/run/host/fonts</dir>
 </fontconfig>
 EOF
-    # compilar sem pacotes de debug e com todos os núcleos
+    # build without debug packages and with every core
     install -d "$part/etc/makepkg.conf.d"
     cat > "$part/etc/makepkg.conf.d/nexora.conf" << "EOF"
 MAKEFLAGS="-j$(nproc)"
@@ -154,7 +154,7 @@ EOF
     nsp_in "$part" -u aurbuild --chdir=/var/lib/aurbuild --setenv=HOME=/var/lib/aurbuild /bin/bash -c \
         'set -e; rm -rf /tmp/yay-bin; git clone -q --depth 1 https://aur.archlinux.org/yay-bin.git /tmp/yay-bin;
          cd /tmp/yay-bin; makepkg -si --noconfirm; rm -rf /tmp/yay-bin'
-    # o que vem de base não aparece no menu nem em "list"
+    # what comes with the base does not show up in the menu or in "list"
     nsp_in "$part" pacman -Qqe > "$DIR/base.list"
     clean_cache "$part"
     mv "$part" "$ROOT"
@@ -162,9 +162,9 @@ EOF
     ok "Pronto! Experimenta: nexora-aur install <pacote>"
 }
 
-# ------------------------------------------------------------------ pacotes
+# ------------------------------------------------------------------ packages
 yay_flags() {
-    # num terminal o yay pergunta (dá para rever o PKGBUILD); sem terminal vai sem perguntas
+    # in a terminal yay asks (so you can review the PKGBUILD); without a terminal it goes ahead without asking
     [ -t 0 ] || echo "--noconfirm --answerdiff None --answerclean None --answeredit None"
 }
 
@@ -224,7 +224,7 @@ cmd_list() {
     done
 }
 
-# ------------------------------------------------------------------ exportar para o menu
+# ------------------------------------------------------------------ export to the menu
 cmd_export() {
     need_root export
     [ -d "$ROOT" ] || return 0
@@ -233,14 +233,14 @@ cmd_export() {
     install -d "$new/bin" "$new/share/applications" "$new/share/icons" "$new/share/pixmaps"
     for d in "$ROOT"/var/lib/pacman/local/*/; do
         [ -f "$d/desc" ] && [ -f "$d/files" ] || continue
-        grep -qx '%REASON%' "$d/desc" && continue            # só o que pediste (não as dependências)
+        grep -qx '%REASON%' "$d/desc" && continue            # only what you asked for (not the dependencies)
         name=$(sed -n '/^%NAME%$/{n;p;q}' "$d/desc")
         grep -qxF "$name" "$DIR/base.list" && continue
         while IFS= read -r f; do
             case $f in
                 */) ;;
                 usr/share/applications/*.desktop)
-                    # o atalho abre a app dentro do contentor
+                    # the shortcut opens the app inside the container
                     sed -E -e 's|^Exec=|Exec=/usr/bin/nexora-aur run -- |' -e '/^TryExec=/d' \
                            -e '/^DBusActivatable=/d' -e 's|^(Name(\[[^]]*\])?=.*)$|\1 (AUR)|' \
                         "$ROOT/$f" > "$new/share/applications/${f##*/}" ;;
@@ -256,7 +256,7 @@ cmd_export() {
             esac
         done < <(sed -n '/^%FILES%$/,/^$/p' "$d/files" | sed '1d;/^$/d')
     done
-    # sem index.theme o tema hicolor desta pasta não é procurado
+    # without index.theme the hicolor theme in this dir is not searched
     if [ -f "$ROOT/usr/share/icons/hicolor/index.theme" ]; then
         install -d "$new/share/icons/hicolor"
         cp "$ROOT/usr/share/icons/hicolor/index.theme" "$new/share/icons/hicolor/"
@@ -270,7 +270,7 @@ cmd_export() {
     rm -rf "$EXP.old"
 }
 
-# ------------------------------------------------------------------ correr apps (como utilizador)
+# ------------------------------------------------------------------ run apps (as the user)
 run_box() {
     ensure
     [ "$EUID" -ne 0 ] || die "as apps do AUR correm como utilizador normal, não como root"
@@ -279,7 +279,7 @@ run_box() {
     grp=$(id -gn)
     ids=$rt/nexora-aur
     mkdir -p "$ids"
-    # o Arch não conhece o teu utilizador: junta-o aos ficheiros dele (só nesta sandbox)
+    # Arch does not know your user: add it to its files (only in this sandbox)
     { grep -v "^$me:" "$ROOT/etc/passwd"; getent passwd "$me" || echo "$me:x:$UID:$(id -g):$me:$HOME:/bin/bash"; } > "$ids/passwd"
     { grep -v "^$grp:" "$ROOT/etc/group"; getent group "$grp" || echo "$grp:x:$(id -g):"; } > "$ids/group"
     local a=(
@@ -296,7 +296,7 @@ run_box() {
         --ro-bind-try /etc/hostname /etc/hostname
         --bind-try /run/dbus /run/dbus --bind-try /run/media /run/media --bind-try /mnt /mnt --bind-try /media /media
         --ro-bind-try /run/udev /run/udev
-        # o aspeto da Nexora: temas, ícones, cursores e letras do sistema
+        # the Nexora look: system themes, icons, cursors and fonts
         --ro-bind-try /usr/share/themes /run/host/share/themes
         --ro-bind-try /usr/share/icons /run/host/share/icons
         --ro-bind-try /usr/share/fonts /run/host/fonts
@@ -329,7 +329,7 @@ cmd_destroy() {
         read -rp "Apagar o contentor do AUR e TODAS as apps instaladas nele ($(du -sh "$DIR" 2> /dev/null | cut -f1))? [s/N] " r
         [[ $r =~ ^[sSyY] ]] || die "cancelado"
     fi
-    # garante que não há montagens penduradas lá dentro antes de apagar
+    # make sure nothing is left mounted inside before deleting
     if grep -q " $DIR/" /proc/self/mounts; then die "há coisas montadas dentro de $DIR; fecha as apps do AUR"; fi
     rm -rf --one-file-system "$DIR"
     ok "contentor apagado — o sistema fica como estava"

@@ -1,34 +1,34 @@
-# Opções do kernel da Nexora para hardware real (portáteis, discos, Bluetooth, jogos).
-# Usado pelo ch10.sh (build de raiz) e pela fase Q (recompila o kernel já instalado).
-# Tudo como módulo: o udev carrega só o que a máquina tiver.
-# Uso (dentro da árvore do kernel):  source kernel-extra.sh; kcfg_extra; make olddefconfig; kcfg_check
+# Nexora kernel options for real hardware (laptops, disks, Bluetooth, gaming).
+# Used by ch10.sh (build from scratch) and by phase Q (rebuilds the installed kernel).
+# Everything as modules: udev only loads what the machine has.
+# Usage (inside the kernel tree):  source kernel-extra.sh; kcfg_extra; make olddefconfig; kcfg_check
 
 kcfg_extra() {
     local c=scripts/config
-    # sistemas de ficheiros: pens/discos do Windows e do Mac, btrfs, DVDs; nomes UTF-8 em FAT
+    # filesystems: Windows and Mac USB sticks/disks, btrfs, DVDs; UTF-8 names on FAT
     $c -m NTFS3_FS -e NTFS3_LZX_XPRESS -e NTFS3_FS_POSIX_ACL -m EXFAT_FS \
        -m BTRFS_FS -e BTRFS_FS_POSIX_ACL -m XFS_FS -m F2FS_FS -m UDF_FS \
        -e NLS_UTF8 -m NLS_CODEPAGE_850 -m NLS_ISO8859_15
-    # zram (swap comprimida em RAM) e Landlock (sandbox do pacman/apps)
+    # zram (compressed swap in RAM) and Landlock (pacman/app sandbox)
     $c -m ZRAM -e ZSMALLOC -e ZRAM_BACKEND_ZSTD -e ZRAM_BACKEND_LZ4 -e ZRAM_DEF_COMP_ZSTD \
        -e CRYPTO_ZSTD -e CRYPTO_LZ4 -e SECURITY_LANDLOCK
-    # discos cifrados (LUKS) e o que o udisks/cryptsetup usam
+    # encrypted disks (LUKS) and what udisks/cryptsetup use
     $c -m DM_CRYPT -m DM_SNAPSHOT -m CRYPTO_XTS -m CRYPTO_ESSIV -m CRYPTO_USER \
        -e CRYPTO_USER_API_HASH -e CRYPTO_USER_API_SKCIPHER -e CRYPTO_USER_API_AEAD \
        -m CRYPTO_AES_NI_INTEL
-    # Bluetooth completo: ratos/teclados (HIDP, BLE via UHID), áudio, partilha de rede
+    # full Bluetooth: mice/keyboards (HIDP, BLE via UHID), audio, network sharing
     $c -e BT_BREDR -e BT_LE -m BT_RFCOMM -e BT_RFCOMM_TTY -m BT_BNEP -e BT_BNEP_MC_FILTER \
        -e BT_BNEP_PROTO_FILTER -m BT_HIDP -m UHID -m CRYPTO_CCM -m CRYPTO_CMAC -m CRYPTO_ECDH
     # webcams USB (UVC)
     $c -m MEDIA_SUPPORT -e MEDIA_SUPPORT_FILTER -e MEDIA_CAMERA_SUPPORT -e MEDIA_USB_SUPPORT \
        -m USB_VIDEO_CLASS -e USB_VIDEO_CLASS_INPUT_EVDEV
-    # comandos de jogos e periféricos comuns
+    # gamepads and common peripherals
     $c -e GPIOLIB -e GPIO_ACPI -e LEDS_CLASS -e LEDS_CLASS_MULTICOLOR -e NEW_LEDS \
        -m INPUT_JOYDEV -m JOYSTICK_XPAD -e JOYSTICK_XPAD_FF -e JOYSTICK_XPAD_LEDS \
        -m HID_PLAYSTATION -e PLAYSTATION_FF -m HID_SONY -e SONY_FF -m HID_NINTENDO -e NINTENDO_FF \
        -m HID_STEAM -m HID_LOGITECH -m HID_LOGITECH_DJ -m HID_LOGITECH_HIDPP -m HID_APPLE \
        -m HID_MICROSOFT -m HID_LENOVO -m HID_ASUS -m HID_SENSOR_HUB
-    # portáteis: touchpads I2C (Intel/AMD), botões, perfis de energia, suspensão AMD, USB-C
+    # laptops: I2C touchpads (Intel/AMD), buttons, power profiles, AMD suspend, USB-C
     $c -e COMMON_CLK -m I2C_DESIGNWARE_CORE -m I2C_DESIGNWARE_PLATFORM -m I2C_DESIGNWARE_PCI -m MFD_INTEL_LPSS_PCI -m MFD_INTEL_LPSS_ACPI \
        -m INTEL_IDMA64 -e PINCTRL -e PINCTRL_AMD -e PINCTRL_INTEL -e PINCTRL_SUNRISEPOINT -e PINCTRL_CANNONLAKE \
        -e PINCTRL_ICELAKE -e PINCTRL_TIGERLAKE -e PINCTRL_ALDERLAKE -e PINCTRL_METEORLAKE \
@@ -39,7 +39,7 @@ kcfg_extra() {
        -m AMD_PMC -m AMD_PMF -m INTEL_HID_EVENT -m INTEL_VBTN -m THINKPAD_ACPI -m IDEAPAD_LAPTOP \
        -m ASUS_WMI -m ASUS_NB_WMI -m HP_WMI -m DELL_WMI -m ACER_WMI -m MSI_WMI \
        -m SENSORS_K10TEMP -m SENSORS_CORETEMP -m TYPEC -m TYPEC_UCSI -m UCSI_ACPI -m USB4
-    # som dos portáteis modernos: SOF (Intel), ACP (AMD), amplificadores Cirrus/TI das colunas
+    # modern laptop sound: SOF (Intel), ACP (AMD), Cirrus/TI speaker amplifiers
     $c -m SND_SOC -m SND_SOC_DMIC -e SND_SOC_SOF_TOPLEVEL -m SND_SOC_SOF_PCI -m SND_SOC_SOF_ACPI \
        -e SND_SOC_SOF_INTEL_TOPLEVEL -m SND_SOC_SOF_APOLLOLAKE -m SND_SOC_SOF_GEMINILAKE \
        -m SND_SOC_SOF_CANNONLAKE -m SND_SOC_SOF_COFFEELAKE -m SND_SOC_SOF_COMETLAKE \
@@ -59,15 +59,15 @@ kcfg_extra() {
        -m SND_SOC_SOF_AMD_ACP70 \
        -m SND_HDA_SCODEC_CS35L41_I2C -m SND_HDA_SCODEC_CS35L41_SPI -m SND_HDA_SCODEC_TAS2781_I2C \
        -m SND_HDA_CODEC_CS8409 -m SND_HDA_CODEC_SIGMATEL -m SND_HDA_CODEC_HDMI
-    # rede: VPN (WireGuard/OpenVPN), firewall nftables, contentores (bridge/veth), telemóveis por USB
+    # network: VPN (WireGuard/OpenVPN), nftables firewall, containers (bridge/veth), USB tethering
     $c -m TUN -m WIREGUARD -m NF_TABLES -e NF_TABLES_INET -e NF_TABLES_IPV4 -e NF_TABLES_IPV6 \
        -m NF_CONNTRACK -m NF_NAT -m NFT_CT -m NFT_NAT -m NFT_MASQ -m NFT_REJECT -m NFT_COMPAT \
        -m NFT_FIB_INET -m BRIDGE -m VETH -m MACVLAN -m USB_NET_CDC_NCM -m USB_IPHETH
-    # Arduino e afins (porta série por USB)
+    # Arduino and the like (USB serial port)
     $c -m USB_ACM -m USB_SERIAL -m USB_SERIAL_CH341 -m USB_SERIAL_CP210X -m USB_SERIAL_FTDI_SIO
 }
 
-# depois do olddefconfig: o essencial tem de ter ficado (=y ou =m); o resto só avisa
+# after olddefconfig: the essentials must be there (=y or =m); the rest only warns
 kcfg_check() {
     local o bad=0
     for o in NTFS3_FS EXFAT_FS BTRFS_FS ZRAM SECURITY_LANDLOCK DM_CRYPT BT_HIDP BT_RFCOMM UHID \
@@ -82,9 +82,9 @@ kcfg_check() {
     return $bad
 }
 
-# Perfil de jogo (fase R, kernel do CachyOS): o mesmo que o linux-cachyos por omissão, mas com gcc
-# (sem LTO/clang) e para qualquer CPU x86-64-v2 (não "native": a ISO corre em PCs diferentes).
-#   BORE, 1000 Hz, tickless total, preempção total, -O3, THP sempre, NTSYNC para o Wine/Proton.
+# Gaming profile (phase R, CachyOS kernel): the same as linux-cachyos's defaults, but with gcc
+# (no LTO/clang) and for any x86-64-v2 CPU (not "native": the ISO runs on different PCs).
+#   BORE, 1000 Hz, full tickless, full preemption, -O3, THP always, NTSYNC for Wine/Proton.
 kcfg_gaming() {
     local c=scripts/config
     $c -e CACHY -e SCHED_BORE
@@ -96,15 +96,15 @@ kcfg_gaming() {
     $c -d CC_OPTIMIZE_FOR_PERFORMANCE -e CC_OPTIMIZE_FOR_PERFORMANCE_O3
     $c -e TRANSPARENT_HUGEPAGE -d TRANSPARENT_HUGEPAGE_MADVISE -e TRANSPARENT_HUGEPAGE_ALWAYS
     $c -m NTSYNC -e FUTEX -e FUTEX_PI
-    # rede (o CachyOS tem o BBRv3 como módulo; a Nexora deixa o CUBIC por omissão)
+    # network (CachyOS has BBRv3 as a module; Nexora keeps CUBIC as the default)
     $c -m TCP_CONG_BBR -m NET_SCH_FQ
-    # escalonadores de disco que as regras udev do CachyOS escolhem (kyber, mq-deadline, bfq)
+    # disk schedulers that the CachyOS udev rules pick (kyber, mq-deadline, bfq)
     $c -e MQ_IOSCHED_DEADLINE -e MQ_IOSCHED_KYBER -e IOSCHED_BFQ
 }
 
-# desempenho geral (fase V): a raiz inteira é uma imagem squashfs, por isso a descompressão
-# tem de correr em todos os núcleos e direto para a cache de páginas; MGLRU para a memória;
-# schedutil por omissão (o acpi-cpufreq ficava preso no governador "userspace")
+# general performance (phase V): the whole root is a squashfs image, so decompression
+# must run on every core and straight into the page cache; MGLRU for memory;
+# schedutil by default (acpi-cpufreq got stuck on the "userspace" governor)
 kcfg_perf() {
     local c=scripts/config
     $c -d SQUASHFS_CHOICE_DECOMP_BY_MOUNT -d SQUASHFS_COMPILE_DECOMP_SINGLE \
@@ -114,7 +114,7 @@ kcfg_perf() {
     $c -e CPU_FREQ_GOV_SCHEDUTIL -d CPU_FREQ_DEFAULT_GOV_USERSPACE -d CPU_FREQ_DEFAULT_GOV_PERFORMANCE \
        -d CPU_FREQ_DEFAULT_GOV_POWERSAVE -d CPU_FREQ_DEFAULT_GOV_ONDEMAND \
        -d CPU_FREQ_DEFAULT_GOV_CONSERVATIVE -e CPU_FREQ_DEFAULT_GOV_SCHEDUTIL
-    # /proc/config.gz: saber com que opções o kernel que está a correr foi feito
+    # /proc/config.gz: know which options the running kernel was built with
     $c -e IKCONFIG -e IKCONFIG_PROC
 }
 kcfg_perf_check() {

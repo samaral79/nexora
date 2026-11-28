@@ -1,7 +1,7 @@
-# Instalador da Nexora (base CachyOS): a janela GTK é a mesma da Nexora LFS, o motor é novo
-# (btrfs + snapper + Limine). Só aparece no live (o live-setup põe-no no menu).
+# Nexora installer (CachyOS base): the GTK window is the same as Nexora LFS, the engine is new
+# (btrfs + snapper + Limine). It only shows up in the live session (live-setup adds it to the menu).
 pkgname=nexora-installer
-pkgver=2026.11.20
+pkgver=2026.11.21
 pkgrel=1
 pkgdesc="Nexora Linux: instalador gráfico"
 arch=(any)
@@ -14,4 +14,6 @@ package() {
     install -Dm755 "$startdir/files/nexora-installer" "$pkgdir/usr/bin/nexora-installer"
     install -Dm755 "$startdir/nexora-install-engine" "$pkgdir/usr/bin/nexora-install-engine"
     install -Dm644 "$startdir/files/nexora-installer.desktop" "$pkgdir/usr/lib/nexora/nexora-installer.desktop"
+    # the ISO's NoExtract lines, for the installed system's pacman.conf
+    grep "^NoExtract" "$startdir/files/pacman.conf" | install -Dm644 /dev/stdin "$pkgdir/usr/share/nexora/pacman-noextract.conf"
 }

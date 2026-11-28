@@ -1,14 +1,14 @@
 #!/bin/bash
-# /init do initramfs da Nexora (o mesmo para o live e para o sistema instalado).
+# /init of the Nexora initramfs (the same for the live session and the installed system).
 #
-# Instalado (root=PARTLABEL=nexora_<versão>, vem no UKI):
-#   a imagem da versão (squashfs, só de leitura) é a raiz; a partição nexora-data monta-se em /var;
-#   o /etc é a imagem + as tuas alterações (overlay com a camada de cima em /var/lib/nexora/etc).
-#   O /home, o /root e o /usr/local vivem em /var (ligações simbólicas na imagem).
-# Live (nexora.live): a mesma imagem vem do meio de arranque, com uma camada em RAM por cima,
-#   e o live-setup cria o utilizador live e abre o instalador.
+# Installed (root=PARTLABEL=nexora_<version>, comes in the UKI):
+#   the version image (squashfs, read-only) is the root; the nexora-data partition is mounted at /var;
+#   /etc is the image + your changes (overlay with the upper layer in /var/lib/nexora/etc).
+#   /home, /root and /usr/local live in /var (symlinks in the image).
+# Live (nexora.live): the same image comes from the boot medium, with a RAM layer on top,
+#   and live-setup creates the live user and opens the installer.
 #
-# Parâmetros: nexora.label=NEXORA_LIVE  nexora.shell (shell antes de arrancar)
+# Parameters: nexora.label=NEXORA_LIVE  nexora.shell (shell before booting)
 export PATH=/usr/bin:/usr/sbin
 
 mount -t proc proc /proc
@@ -37,8 +37,8 @@ rescue() {
     echo
     echo "nexora: ERRO — $*"
     if [ -z "$LIVE" ] && [ -z "$SHELL_FIRST" ]; then
-        # sistema instalado: reiniciar conta como arranque falhado; à 3.ª o systemd-boot volta
-        # sozinho à versão anterior. Enter dá uma shell em vez disso.
+        # installed system: rebooting counts as a failed boot; on the 3rd one systemd-boot goes
+        # back to the previous version by itself. Enter gives a shell instead.
         echo "Enter: shell de emergência. Sem resposta, o computador reinicia em 30 s"
         echo "(ao fim de 3 tentativas volta sozinho à versão anterior da Nexora)."
         if ! read -r -t 30; then
@@ -49,7 +49,7 @@ rescue() {
     /usr/bin/bash
 }
 
-wait_dev() {   # wait_dev LABEL|PARTLABEL valor
+wait_dev() {   # wait_dev LABEL|PARTLABEL value
     local d i
     for i in $(seq 1 150); do
         d=$(blkid -o device -t "$1=$2" 2>/dev/null | head -1)
@@ -75,12 +75,12 @@ if [ -n "$LIVE" ]; then
     mount -t overlay overlay \
         -o lowerdir=/run/live/rootfs,upperdir=/run/live/rw/upper,workdir=/run/live/rw/work /sysroot \
         || rescue "não consegui montar o overlay"
-    # o live prepara-se aqui, tudo na RAM (utilizador live, login automático, instalador)
+    # the live session is set up here, all in RAM (live user, autologin, installer)
     [ -f /run/live/medium/nexora/dev-key.pub ] && cp /run/live/medium/nexora/dev-key.pub /sysroot/tmp/
     [ -x /sysroot/usr/lib/nexora/live-setup ] && chroot /sysroot /usr/lib/nexora/live-setup
     msg "sistema live montado a partir de $DEV"
 else
-    # ------------------------------------------------------------ instalado (A/B)
+    # ------------------------------------------------------------ installed (A/B)
     msg "a arrancar a versão $ROOTLABEL"
     DEV=$(wait_dev PARTLABEL "$ROOTLABEL") || rescue "não encontrei a partição $ROOTLABEL"
     mount -t squashfs -o ro "$DEV" /sysroot || rescue "não consegui montar $DEV"
@@ -91,7 +91,7 @@ else
     V=/sysroot/var
     mkdir -p $V/lib/nexora/etc/upper $V/lib/nexora/etc/work $V/home $V/roothome $V/usrlocal $V/srv
     chmod 700 $V/roothome
-    # versão nova: o que a imagem traz em /var e ainda não existe no disco é copiado (nada é substituído)
+    # new version: whatever the image has in /var that does not exist on disk yet is copied (nothing is replaced)
     VER=$(. /sysroot/usr/lib/os-release; echo "$IMAGE_VERSION")
     if [ "$(cat $V/lib/nexora/var-version 2>/dev/null)" != "$VER" ]; then
         mkdir -p /run/nexora/image
@@ -111,6 +111,6 @@ fi
 
 [ -n "$SHELL_FIRST" ] && rescue "shell pedida com nexora.shell"
 
-# o switch_root leva /dev /proc /sys /run para o sistema novo
+# switch_root carries /dev /proc /sys /run over to the new system
 umount /dev/pts 2>/dev/null
 exec switch_root /sysroot /usr/lib/systemd/systemd

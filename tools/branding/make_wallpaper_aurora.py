@@ -48,14 +48,14 @@ def main():
     p.fillRect(img.rect(), base)
 
     p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Screen)
-    blob(p, w * 0.16, h * 0.92, w * 0.46, "#12c8e6", 215)   # ciano vivo (canto inferior esquerdo)
-    blob(p, w * 0.30, h * 0.62, w * 0.22, "#22b8cf", 120)   # brilho ciano
-    blob(p, w * 0.66, h * 0.10, w * 0.36, "#4c6ef5", 175)   # índigo (cima)
-    blob(p, w * 0.95, h * 0.80, w * 0.34, "#ae3ec9", 165)   # violeta (direita)
-    blob(p, w * 0.80, h * 0.45, w * 0.18, "#5f3dc4", 90)    # ponte índigo-violeta
+    blob(p, w * 0.16, h * 0.92, w * 0.46, "#12c8e6", 215)   # bright cyan (bottom left corner)
+    blob(p, w * 0.30, h * 0.62, w * 0.22, "#22b8cf", 120)   # cyan glow
+    blob(p, w * 0.66, h * 0.10, w * 0.36, "#4c6ef5", 175)   # indigo (top)
+    blob(p, w * 0.95, h * 0.80, w * 0.34, "#ae3ec9", 165)   # violet (right)
+    blob(p, w * 0.80, h * 0.45, w * 0.18, "#5f3dc4", 90)    # indigo-violet bridge
     p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
 
-    # véu de hexágonos, mais visível onde há luz
+    # hexagon veil, more visible where there is light
     r = h / 16
     dx, dy = r * math.sqrt(3), r * 1.5
     p.setBrush(Qt.BrushStyle.NoBrush)
@@ -69,14 +69,14 @@ def main():
                 p.setPen(QPen(QColor(150, 230, 245, a), max(1.0, h / 1440)))
                 p.drawPath(hexagon(cx, cy, r * 0.96))
 
-    # vinheta suave
+    # soft vignette
     vg = QRadialGradient(QPointF(w / 2, h / 2), max(w, h) * 0.75)
     vg.setColorAt(0.6, QColor(0, 0, 0, 0))
     vg.setColorAt(1.0, QColor(0, 0, 0, 120))
     p.fillRect(img.rect(), vg)
     p.end()
 
-    # grão fino (quebra as bandas de cor dos degradês)
+    # fine grain (breaks up the colour banding in the gradients)
     rnd = random.Random(7)
     noise = QImage(256, 256, QImage.Format.Format_ARGB32)
     for y in range(256):

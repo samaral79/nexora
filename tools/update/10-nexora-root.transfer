@@ -1,5 +1,5 @@
-# Nexora: imagem do sistema (squashfs só de leitura) para a partição A/B livre.
-# O URL é posto pela fase U (NX_UPDATE_URL); os ficheiros vêm com SHA256SUMS assinado (Verify=yes).
+# Nexora: system image (read-only squashfs) for the free A/B partition.
+# The URL is set by phase U (NX_UPDATE_URL); the files come with a signed SHA256SUMS (Verify=yes).
 [Transfer]
 ProtectVersion=%A
 Verify=yes

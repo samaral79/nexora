@@ -1,6 +1,6 @@
 #!/bin/bash
-# Mostra o progresso do build da Nexora em tempo real. Ctrl-C para sair.
-# Uso: ./scripts/progress.sh [ch8]   (sem argumento mostra todos os capítulos)
+# Shows the Nexora build progress in real time. Ctrl-C to quit.
+# Usage: ./scripts/progress.sh [ch8]   (no argument shows every chapter)
 D=/mnt/lfs/sources/.done
 L=/mnt/lfs/sources/.logs
 B=$(dirname "$0")/build
@@ -15,7 +15,7 @@ while true; do
         elif [ -e "$L/$p.log" ] && [ -z "$cur" ]; then lines+=("  🔨 $p  ← a compilar"); cur=$p
         else lines+=("  · $p"); fi
     done
-    # mostra uma janela à volta do pacote atual
+    # shows a window around the current package
     start=$(( n - ROWS / 2 )); [ $start -lt 0 ] && start=0
     clear
     echo "  ── Nexora Linux · build ──  $(date +%H:%M:%S)"

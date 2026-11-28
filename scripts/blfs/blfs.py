@@ -21,7 +21,7 @@ def parse():
     if CACHE.exists() and CACHE.stat().st_mtime > BOOK.stat().st_mtime:
         return json.loads(CACHE.read_text())
     s = BOOK.read_text(encoding="utf-8")
-    # cada pacote começa num <h2 class="title"><a id="X" ...></a>Nome-versão</h2>
+    # each package starts with an <h2 class="title"><a id="X" ...></a>Name-version</h2>
     heads = list(re.finditer(r'<h([23]) class="(?:title|sect2)">\s*<a id="([^"]+)"[^>]*></a>(.*?)</h\1>', s, re.S))
     pkgs = {}
     for n, m in enumerate(heads):
@@ -33,7 +33,7 @@ def parse():
         pkgdiv = body.split('<div class="installation"')[0]
         def deps(cls, label=None):
             out = []
-            # o bloco <h5>Label</h5><p class="cls">…</p>
+            # the <h5>Label</h5><p class="cls">…</p>
             for h5, p in re.findall(r"<h5>((?:(?!</h5>).)*?)</h5>\s*<p class=\"" + cls + r"\">(.*?)</p>", pkgdiv, re.S):
                 lab = " ".join(text(h5).split())
                 if label and lab != label:
@@ -59,7 +59,7 @@ def order(pkgs, roots, rec=True, skip=()):
     def visit(p, path):
         if p in seen or p in skip or p not in pkgs:
             return
-        if p in stack:  # ciclo (normalmente via recommended): ignora
+        if p in stack:  # cycle (usually via recommended): ignore
             return
         stack.add(p)
         d = pkgs[p]

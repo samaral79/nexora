@@ -1,8 +1,8 @@
 #!/bin/bash
-# LFS 13.1, capítulo 7: dentro do chroot (como root da Nexora). LFS="" aqui dentro.
+# LFS 13.1, chapter 7: inside the chroot (as Nexora's root). LFS="" in here.
 source "$(dirname "$0")/lib.sh"
 
-# 7.5 + 7.6: diretórios e ficheiros essenciais (só uma vez)
+# 7.5 + 7.6: essential directories and files (only once)
 if [ ! -e "$DONE/7.5-7.6-base" ]; then
     mkdir -pv /{boot,home,mnt,opt,srv}
     mkdir -pv /etc/{opt,sysconfig}
@@ -174,7 +174,7 @@ pkg 7.12-python     Python-3.14.7.tar.xz      p_python
 pkg 7.13-texinfo    texinfo-7.3.tar.xz        p_texinfo
 pkg 7.14-util-linux util-linux-2.42.2.tar.xz  p_utillinux
 
-# 7.15: limpeza
+# 7.15: cleanup
 if [ ! -e "$DONE/7.15-cleanup" ]; then
     rm -rf /usr/share/{info,man,doc}/*
     find /usr/{lib,libexec} -name \*.la -delete
