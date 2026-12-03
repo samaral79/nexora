@@ -245,7 +245,10 @@ class Installer(Gtk.Assistant):
     def on_disk_changed(self, sel):
         model, it = sel.get_selected()
         self.disk = model[it][0] if it else None
-        self.disk_desc = f"{model[it][0]} — {model[it][1]} ({model[it][2]})" if it else ""
+        self.disk_desc = ""
+        if it:
+            name = "" if model[it][1] == "—" else f" — {model[it][1]}"  # no model: just the path
+            self.disk_desc = f"{model[it][0]}{name} ({model[it][2]})"
         self.set_page_complete(self.p_disk, bool(self.disk))
 
     def page_user(self):
