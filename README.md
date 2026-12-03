@@ -46,7 +46,8 @@ Each phase is one script, and the git history follows the same order.
 - `cachy/iso/`: the `mkarchiso` profile. The system image uses squashfs xz with the x86 filter so the ISO
   fits within the 2 GiB limit of a GitHub release asset. For the same reason `pacman` does not extract
   documentation or translations for languages the installer does not offer (`NoExtract` in `cachy/iso/pacman.conf`,
-  also written into the installed system).
+  also written into the installed system), and a pacman hook keeps only the newest Intel Wi-Fi firmware the
+  kernel loads.
 - Installed layout: 2 GiB EFI partition and btrfs (`@`, `@home`, `@root`, `@srv`, `@cache`, `@log`, `@tmp`),
   with Limine, snapper and snap-pac.
 

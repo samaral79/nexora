@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/lib/firmware/intel/iwlwifi/*
+Target = usr/lib/modules/*/kernel/drivers/net/wireless/intel/iwlwifi/iwlwifi.ko*
+
+[Action]
+Description = Nexora: keeping only the newest Intel Wi-Fi firmware...
+When = PostTransaction
+Exec = /usr/lib/nexora/nexora-trim-iwlwifi

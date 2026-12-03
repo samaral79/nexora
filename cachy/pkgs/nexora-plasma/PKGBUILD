@@ -1,10 +1,10 @@
 # Nexora Plasma: KDE Plasma 6 (Wayland) as a second desktop next to Nexora Flow, with the
 # Nexora look: Breeze Dark with the Nexora cyan, Papirus icons, Bibata cursor and the Nexora
 # wallpaper. The KDE apps are kept to a few (Dolphin, Konsole, Ark); the rest are the
-# GNOME apps the system already has. No Spectacle: it brings QtWebEngine and OCR data for every
-# language (~115 MB) and the ISO has to stay under 2 GiB (pacman -S spectacle installs it).
+# GNOME apps the system already has. Screenshots with Flameshot (Print Screen): Spectacle brings
+# QtWebEngine and OCR data for every language (~115 MB) and the ISO has to stay under 2 GiB.
 pkgname=nexora-plasma
-pkgver=2026.11.21
+pkgver=2026.12.03
 pkgrel=1
 pkgdesc="Nexora Linux: KDE Plasma desktop with the Nexora look"
 arch=(any)
@@ -12,7 +12,7 @@ url="https://github.com/samaral79"
 license=(GPL-3.0-or-later)
 depends=(nexora-base nexora-theme plasma-desktop plasma-workspace kwin plasma-nm plasma-pa kscreen
          powerdevil bluedevil breeze kdeplasma-addons polkit-kde-agent xdg-desktop-portal-kde
-         kinfocenter plasma-systemmonitor konsole dolphin ark ffmpegthumbs
+         kinfocenter plasma-systemmonitor konsole dolphin ark flameshot ffmpegthumbs
          kdegraphics-thumbnailers)
 makedepends=(breeze)
 
@@ -92,6 +92,25 @@ EOF
     grep -q '^\[Colors:View\]' "$d/etc/xdg/kdeglobals"
     printf '[Mouse]\ncursorTheme=Bibata-Modern-Classic\ncursorSize=24\n' > "$d/etc/xdg/kcminputrc"
     printf '[Theme]\nname=breeze-dark\n' > "$d/etc/xdg/plasmarc"
+    # Print Screen opens Flameshot (Spectacle is not installed). Plasma only registers shortcuts of
+    # apps in /usr/share/applications, linked from /usr/share/kglobalaccel. The first capture asks
+    # once for the screenshot permission.
+    install -Dm644 /dev/stdin "$d/usr/share/applications/nexora-screenshot.desktop" << "EOF"
+[Desktop Entry]
+Type=Application
+Name=Flameshot
+Icon=org.flameshot.Flameshot
+Exec=flameshot gui
+NoDisplay=true
+Actions=Capture;
+
+[Desktop Action Capture]
+Name=Take a screenshot
+Exec=flameshot gui
+X-KDE-Shortcuts=Print
+EOF
+    install -dm755 "$d/usr/share/kglobalaccel"
+    ln -s /usr/share/applications/nexora-screenshot.desktop "$d/usr/share/kglobalaccel/nexora-screenshot.desktop"
     # no "Welcome to Plasma" window on first login
     printf '[General]\nLastSeenVersion=99.0.0\nShouldShow=false\n' > "$d/etc/xdg/plasma-welcomerc"
 

@@ -3,7 +3,7 @@
 #   group, firewall (nftables), NVIDIA driver selection at boot, GameMode and memory tuning for
 #   gaming, default look (GTK, fonts, default apps) and Xfce with the Nexora panel.
 pkgname=nexora-base
-pkgver=2026.11.21
+pkgver=2026.12.03
 pkgrel=1
 pkgdesc="Nexora Linux: marca, configurações e afinações do sistema"
 arch=(any)
@@ -29,6 +29,10 @@ Description = Nexora: os-release...
 When = PostTransaction
 Exec = /usr/bin/cp -f /usr/share/nexora/os-release /usr/lib/os-release
 EOF
+
+    # only the newest Intel Wi-Fi firmware the kernel loads (the ISO build runs it too, from airootfs)
+    install -Dm755 "$startdir/nexora-trim-iwlwifi" "$d/usr/lib/nexora/nexora-trim-iwlwifi"
+    install -Dm644 "$startdir/90-nexora-trim-iwlwifi.hook" "$d/usr/share/libalpm/hooks/90-nexora-trim-iwlwifi.hook"
 
     # sudo for the wheel group (the user created by the installer is in it)
     install -Dm440 /dev/stdin "$d/etc/sudoers.d/10-nexora-wheel" <<< '%wheel ALL=(ALL:ALL) ALL'

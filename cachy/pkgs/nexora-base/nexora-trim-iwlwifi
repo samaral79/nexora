@@ -1,0 +1,31 @@
+#!/bin/bash
+# Keeps, for each Intel Wi-Fi chip, only the newest firmware the installed kernels can load
+# (linux-firmware ships every API version, ~50 MB more). The driver tries its highest API first
+# and then the lower ones, so a newer kernel still finds the version kept here.
+# Run by pacman after linux-firmware or kernel updates (90-nexora-trim-iwlwifi.hook).
+set -u
+D=/usr/lib/firmware/intel/iwlwifi
+[ -d $D ] || exit 0
+declare -A cap
+for ko in /usr/lib/modules/*/kernel/drivers/net/wireless/intel/iwlwifi/iwlwifi.ko*; do
+    [ -e "$ko" ] || continue
+    while read -r fw; do
+        [[ $fw =~ ^iwlwifi-(.+)-([0-9]+)\.ucode$ ]] || continue
+        k=${BASH_REMATCH[1]} v=${BASH_REMATCH[2]}
+        (( v > ${cap[$k]:-0} )) && cap[$k]=$v
+    done < <(modinfo -F firmware "$ko" 2>/dev/null)
+done
+(( ${#cap[@]} )) || exit 0          # no iwlwifi module: change nothing
+declare -A best
+for f in $D/iwlwifi-*.ucode*; do
+    [[ ${f##*/} =~ ^iwlwifi-(.+)-([0-9]+)\.ucode(\.zst|\.xz)?$ ]] || continue
+    k=${BASH_REMATCH[1]} v=${BASH_REMATCH[2]}
+    [ -n "${cap[$k]:-}" ] && (( v <= cap[$k] )) && (( v > ${best[$k]:-0} )) && best[$k]=$v
+done
+n=0
+for f in $D/iwlwifi-*.ucode*; do
+    [[ ${f##*/} =~ ^iwlwifi-(.+)-([0-9]+)\.ucode(\.zst|\.xz)?$ ]] || continue
+    k=${BASH_REMATCH[1]} v=${BASH_REMATCH[2]}
+    [ -n "${best[$k]:-}" ] && (( v != best[$k] )) && { rm -f "$f"; n=$((n + 1)); }
+done
+echo "Nexora: removed $n old Intel Wi-Fi firmware files"
