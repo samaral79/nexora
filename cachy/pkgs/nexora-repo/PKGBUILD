@@ -1,0 +1,28 @@
+# Nexora package repository: the signing key, the server list and the pacman.conf entries.
+# Without it an installed system only has Arch's [core] and [extra], so the Nexora packages, the
+# kernel and the 32-bit libraries would never be updated.
+pkgname=nexora-repo
+pkgver=1
+pkgrel=1
+pkgdesc="Nexora Linux: package repository and its signing key"
+arch=(any)
+url="https://github.com/samaral79/nexora"
+license=(GPL-3.0-or-later)
+depends=(pacman cachyos-keyring cachyos-mirrorlist)
+backup=(etc/pacman.d/nexora-mirrorlist)
+install=nexora-repo.install
+_fpr=B4EAABDE4EA23E6670F74DE7A6BFF4B29A99114D
+
+package() {
+    local k="$pkgdir/usr/share/pacman/keyrings"
+    # the key file has to hold exactly the key that gets trusted below
+    [ "$(gpg --show-keys --with-colons "$startdir/files/nexora-release.pgp" | awk -F: '/^fpr/ {print $10}')" = $_fpr ]
+    install -Dm644 "$startdir/files/nexora-release.pgp" "$k/nexora.gpg"
+    install -Dm644 /dev/stdin "$k/nexora-trusted" <<< "$_fpr:4:"
+    install -Dm644 /dev/null "$k/nexora-revoked"
+    install -Dm644 /dev/stdin "$pkgdir/etc/pacman.d/nexora-mirrorlist" << "EOM"
+# Nexora packages (assets of a GitHub release, signed with the Nexora Linux Releases key)
+Server = https://github.com/samaral79/nexora/releases/download/packages
+EOM
+    install -Dm755 "$startdir/nexora-enable-repos" "$pkgdir/usr/lib/nexora/nexora-enable-repos"
+}

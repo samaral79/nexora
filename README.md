@@ -42,7 +42,8 @@ Each phase is one script, and the git history follows the same order.
 
 - `cachy/pkgs/`: the Nexora packages — `nexora-base` (branding, firewall, NVIDIA driver selection,
   GameMode), `nexora-flow` (desktop and Settings app), `nexora-plasma` (KDE Plasma 6 with the Nexora look,
-  a second desktop to pick in the installer and on the login screen), `nexora-theme`, `nexora-installer` and `eww`.
+  a second desktop to pick in the installer and on the login screen), `nexora-theme`, `nexora-installer`, `eww` and
+  `nexora-repo` (the package repository and its signing key).
 - `cachy/iso/`: the `mkarchiso` profile. The system image uses squashfs xz with the x86 filter so the ISO
   fits within the 2 GiB limit of a GitHub release asset. For the same reason `pacman` does not extract
   documentation or translations for languages the installer does not offer (`NoExtract` in `cachy/iso/pacman.conf`,
@@ -50,6 +51,28 @@ Each phase is one script, and the git history follows the same order.
   kernel loads.
 - Installed layout: 2 GiB EFI partition and btrfs (`@`, `@home`, `@root`, `@srv`, `@cache`, `@log`, `@tmp`),
   with Limine, snapper and snap-pac.
+
+### Package repository
+
+`pacman -Syu` gets the Nexora packages from the assets of the
+[`packages`](https://github.com/samaral79/nexora/releases/tag/packages) release. Packages and database are signed with
+the "Nexora Linux Releases" key (`B4EA ABDE 4EA2 3E66 70F7 4DE7 A6BF F4B2 9A99 114D`).
+
+```bash
+./cachy/repo.sh build       # builds and signs the packages into cachy-repo/new/, publishes nothing
+./cachy/repo.sh publish     # uploads them
+```
+
+To change a package, raise its `pkgver` or `pkgrel`; `build` stops if the sources changed and the version did not.
+
+Systems installed from an ISO of 2026.12.03 or older do not have this repository, nor the ones the kernel and the
+32-bit libraries (Steam) come from. Add them once with:
+
+```bash
+curl -LO https://github.com/samaral79/nexora/releases/download/packages/nexora-repo-1-1-any.pkg.tar.zst
+sudo pacman -U nexora-repo-1-1-any.pkg.tar.zst
+sudo pacman -Syu
+```
 
 ## LFS edition
 

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Adds the repositories Nexora is built from to pacman.conf, leaving the ones already there alone.
+# [nexora] and [cachyos] go before [core]: pacman takes a package from the first repository that has it.
+# Usage: nexora-enable-repos [pacman.conf]
+set -euo pipefail
+CONF=${1:-/etc/pacman.conf}
+has() { grep -qE "^[[:space:]]*\[$1\]" "$CONF"; }
+
+first=
+has nexora  || first+=$'[nexora]\nSigLevel = Required\nInclude = /etc/pacman.d/nexora-mirrorlist\n\n'
+has cachyos || first+=$'[cachyos]\nInclude = /etc/pacman.d/cachyos-mirrorlist\n\n'
+last=
+has multilib || last=$'\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n'
+[ -n "$first$last" ] || exit 0
+
+tmp=$(mktemp "$CONF.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+FIRST=$first LAST=$last awk '
+    !done && /^[[:space:]]*\[/ && !/^[[:space:]]*\[options\]/ { printf "%s", ENVIRON["FIRST"]; done = 1 }
+    { print }
+    END { if (!done) printf "\n%s", ENVIRON["FIRST"]; printf "%s", ENVIRON["LAST"] }
+' "$CONF" > "$tmp"
+chmod --reference="$CONF" "$tmp"
+mv "$tmp" "$CONF"

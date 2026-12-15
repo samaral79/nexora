@@ -3,13 +3,13 @@
 #   group, firewall (nftables), NVIDIA driver selection at boot, GameMode and memory tuning for
 #   gaming, default look (GTK, fonts, default apps) and Xfce with the Nexora panel.
 pkgname=nexora-base
-pkgver=2026.12.03
+pkgver=2026.12.08
 pkgrel=1
 pkgdesc="Nexora Linux: marca, configurações e afinações do sistema"
 arch=(any)
 url="https://github.com/samaral79"
 license=(GPL-3.0-or-later)
-depends=(cachyos-settings nftables gamemode sudo glib2 kmod)
+depends=(nexora-repo cachyos-settings nftables gamemode sudo glib2 kmod)
 install=nexora-base.install
 
 package() {

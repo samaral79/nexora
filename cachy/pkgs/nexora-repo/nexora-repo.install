@@ -1,0 +1,10 @@
+post_install() {
+    /usr/lib/nexora/nexora-enable-repos
+    post_upgrade
+}
+post_upgrade() {
+    # no keyring while the ISO is being built: the live session and the installer create it
+    if [ -s /etc/pacman.d/gnupg/pubring.gpg ] || [ -s /etc/pacman.d/gnupg/pubring.kbx ]; then
+        pacman-key --populate nexora
+    fi
+}

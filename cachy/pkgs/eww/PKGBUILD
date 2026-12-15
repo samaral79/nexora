@@ -2,7 +2,7 @@
 # repositories (AUR only), so it ships in the Nexora repository.
 pkgname=eww
 pkgver=0.6.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Widgets para compositores Wayland/X11 (barra e doca do Nexora Flow)"
 arch=(x86_64)
 url="https://github.com/elkowar/eww"

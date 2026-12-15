@@ -12,3 +12,4 @@ vm/
 /cachy-out/
 /cachy-build.log
 __pycache__/
+/cachy-repo/
