@@ -46,6 +46,8 @@ DESKTOPS = [  # (name, value for the engine)
 # Plasma only exists in the pacman edition
 if not os.path.exists("/usr/share/wayland-sessions/plasma.desktop"):
     DESKTOPS = [d for d in DESKTOPS if d[1] != "plasma"]
+# disk encryption (LUKS2) only in the pacman edition, whose engine and initramfs support it
+CAN_ENCRYPT = os.path.exists("/usr/lib/initcpio/install/sd-encrypt")
 LOCALES = [
     ("English", "en_US.UTF-8"),
     ("Portuguese (Portugal)", "pt_PT.UTF-8"),
@@ -230,6 +232,26 @@ class Installer(Gtk.Assistant):
         rb.connect("clicked", lambda *_: self.fill_disks())
         rb.set_halign(Gtk.Align.START)
         b.pack_start(rb, False, False, 0)
+        self.encrypt = None
+        if CAN_ENCRYPT:
+            self.encrypt = Gtk.CheckButton(label="Encrypt the disk (asks for a passphrase every time the computer starts)")
+            b.pack_start(self.encrypt, False, False, 0)
+            g = Gtk.Grid(column_spacing=16, row_spacing=8, margin_start=26)
+            self.e_luks1 = Gtk.Entry(visibility=False, input_purpose=Gtk.InputPurpose.PASSWORD)
+            self.e_luks2 = Gtk.Entry(visibility=False, input_purpose=Gtk.InputPurpose.PASSWORD)
+            for i, (n, w) in enumerate((("Passphrase", self.e_luks1), ("Confirm passphrase", self.e_luks2))):
+                g.attach(self.label(n), 0, i, 1, 1)
+                w.set_hexpand(True)
+                g.attach(w, 1, i, 1, 1)
+                w.connect("changed", self.validate_disk)
+            self.luks_msg = self.label("", "nx-warn")
+            g.attach(self.luks_msg, 0, 2, 2, 1)
+            g.attach(self.label("If you forget it, nobody can recover your files. At boot it is typed with "
+                                "the keyboard layout chosen before.", "nx-dim"), 0, 3, 2, 1)
+            b.pack_start(g, False, False, 0)
+            self.luks_grid = g
+            self.encrypt.connect("toggled", self.validate_disk)
+            g.set_no_show_all(True)
         self.p_disk = self.add(b, "Disk", complete=False)
         self.fill_disks()
 
@@ -249,7 +271,28 @@ class Installer(Gtk.Assistant):
         if it:
             name = "" if model[it][1] == "—" else f" — {model[it][1]}"  # no model: just the path
             self.disk_desc = f"{model[it][0]}{name} ({model[it][2]})"
-        self.set_page_complete(self.p_disk, bool(self.disk))
+        self.validate_disk()
+
+    def encrypting(self):
+        return bool(self.encrypt and self.encrypt.get_active())
+
+    def validate_disk(self, *_):
+        msg = ""
+        if self.encrypt:
+            on = self.encrypting()
+            if on and not self.luks_grid.get_visible():
+                self.luks_grid.set_no_show_all(False)
+                self.luks_grid.show_all()
+                self.e_luks1.grab_focus()
+            elif not on:
+                self.luks_grid.hide()
+            p1, p2 = self.e_luks1.get_text(), self.e_luks2.get_text()
+            if on and len(p1) < 8:
+                msg = "The passphrase must be at least 8 characters."
+            elif on and p1 != p2:
+                msg = "The passphrases do not match."
+            self.luks_msg.set_text(msg)
+        self.set_page_complete(self.p_disk, bool(getattr(self, "disk", None)) and not msg)
 
     def page_user(self):
         b = self.box()
@@ -358,7 +401,7 @@ class Installer(Gtk.Assistant):
             c = self.choices()
             esc = GLib.markup_escape_text
             self.summary.set_markup(
-                f"<b>Disk:</b> {esc(self.disk_desc)}\n"
+                f"<b>Disk:</b> {esc(self.disk_desc)}{', encrypted' if self.encrypting() else ''}\n"
                 f"<b>User:</b> {esc(c['FULLNAME'])} ({esc(c['USERNAME'])})\n"
                 f"<b>Computer:</b> {esc(c['HOSTNAME'])}\n"
                 f"<b>Desktop:</b> {esc(c['_desk'].split(' — ')[0])}\n"
@@ -384,20 +427,22 @@ class Installer(Gtk.Assistant):
         with os.fdopen(fd, "w") as f:
             for k in ("DISK", "FULLNAME", "USERNAME", "HOSTNAME", "TIMEZONE", "LOCALE", "KEYMAP", "XKBLAYOUT", "DESKTOP"):
                 f.write(f"{k}={GLib.shell_quote(c[k])}\n")
+            f.write(f"ENCRYPT={'yes' if self.encrypting() else 'no'}\n")
             f.write("CONFIRM=yes\n")
         os.chmod(conf, 0o644)
         cmd = [ENGINE, conf] if os.geteuid() == 0 else ["sudo", "-n", ENGINE, conf]
         if os.geteuid() != 0 and subprocess.run(["sudo", "-n", "true"]).returncode != 0:
             cmd = ["pkexec", ENGINE, conf]
         self.installing = True
-        threading.Thread(target=self.run_engine, args=(cmd, self.e_pw1.get_text(), conf), daemon=True).start()
+        secrets = [self.e_pw1.get_text()] + ([self.e_luks1.get_text()] if self.encrypting() else [])
+        threading.Thread(target=self.run_engine, args=(cmd, secrets, conf), daemon=True).start()
 
-    def run_engine(self, cmd, password, conf):
+    def run_engine(self, cmd, secrets, conf):
         ok, last_err = False, ""
         try:
             p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                  text=True, bufsize=1)
-            p.stdin.write(password + "\n")
+            p.stdin.write("".join(x + "\n" for x in secrets))
             p.stdin.close()
             for line in p.stdout:
                 line = line.rstrip("\n")

@@ -1,16 +1,20 @@
 #!/bin/bash
 # nexora-install-engine — Nexora installer engine (CachyOS base; runs as root, in the live session).
 #
-# Usage: nexora-install-engine <file.conf>      (the user password comes on stdin, 1st line)
+# Usage: nexora-install-engine <file.conf>
+#   stdin: the user password (1st line) and, with ENCRYPT=yes, the disk passphrase (2nd line)
 #
 # The .conf sets: DISK FULLNAME USERNAME HOSTNAME TIMEZONE LOCALE KEYMAP XKBLAYOUT DESKTOP CONFIRM=yes
-#   DESKTOP: flow (Nexora Flow, niri/Wayland) or xfce
+#   DESKTOP: flow (Nexora Flow, niri/Wayland), plasma or xfce
+#   ENCRYPT: yes to put the system partition inside LUKS2 (optional, default no)
 # Output for the graphical installer, one per line:
 #   STEP <n> <total> <text>   |   PROGRESS <0-100>   |   LOG <text>   |   ERROR <text>   |   DONE
 #
 # Disk (GPT, UEFI only):
 #   1  2 GiB   NEXORA_ESP   EFI, mounted at /boot: Limine, kernels and initramfs
 #   2  rest    nexora       btrfs: @ (/), @home, @root, @srv, @cache, @log, @tmp
+#                           with ENCRYPT=yes: LUKS2 (label nexora_luks) with the btrfs inside;
+#                           the passphrase is asked at boot, with the chosen keyboard layout
 # The system comes from the live image (the same one that booted), the kernel from the live itself,
 # and Limine handles booting. snapper takes a snapshot before every pacman update and Limine
 # lists them in the boot menu: if an update goes wrong, boot the previous snapshot.
@@ -25,6 +29,7 @@ GUID_ESP=C12A7328-F81F-11D2-BA4B-00A0C93EC93B
 GUID_ROOT=4F68BCE3-E8CD-4DB1-96E7-FBCAF984B709     # root x86-64 (Discoverable Partitions)
 BTRFS_OPTS=noatime,compress=zstd:1
 KERNEL=linux-cachyos
+MAPPER=nexora-root     # name of the open LUKS device during the install (at boot it is "root")
 
 say()   { echo "$*"; }
 step()  { say "STEP $1 $TOTAL $2"; }
@@ -36,6 +41,7 @@ trap 'fail "failed at line $LINENO: $BASH_COMMAND"' ERR
 cleanup() {
     trap - ERR
     if mountpoint -q $T 2>/dev/null; then umount -R $T 2>/dev/null || umount -Rl $T || true; fi
+    if [ -e /dev/mapper/$MAPPER ]; then cryptsetup close $MAPPER 2>/dev/null || true; fi
 }
 
 [ "$EUID" -eq 0 ] || { echo "ERROR must run as root"; exit 1; }
@@ -43,12 +49,20 @@ CONF=${1:?ficheiro de configuração em falta}
 # shellcheck disable=SC1090
 source "$CONF"
 IFS= read -r PASSWORD || true
+LUKSPASS=
+[ "${ENCRYPT:-no}" = yes ] && { IFS= read -r LUKSPASS || true; }
 
 [ "${CONFIRM:-}" = yes ] || fail "missing CONFIRM=yes"
 [ -b "$DISK" ] || fail "$DISK is not a disk"
 [ -d /sys/firmware/efi ] || fail "this computer started in legacy BIOS mode; Nexora needs UEFI (turn off CSM/Legacy in the firmware settings)"
 [[ "$USERNAME" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || fail "invalid username: $USERNAME"
 [ -n "$PASSWORD" ] || fail "empty password"
+case "${ENCRYPT:-no}" in
+    yes) [ "${#LUKSPASS}" -ge 8 ] || fail "the disk passphrase must have at least 8 characters"
+         command -v cryptsetup >/dev/null || fail "cryptsetup is missing" ;;
+    no)  ;;
+    *)   fail "ENCRYPT must be yes or no" ;;
+esac
 [ -e "/usr/share/zoneinfo/$TIMEZONE" ] || fail "unknown time zone: $TIMEZONE"
 SFS=$(ls "$MEDIUM"/nexora/x86_64/airootfs.sfs 2>/dev/null | head -1)
 [ -n "$SFS" ] || fail "system image not found on the live medium"
@@ -72,7 +86,12 @@ in_t() { arch-chroot $T /usr/bin/env LC_ALL=C "$@"; }
 step 1 "Preparing disk $DISK"
 prog 2
 cleanup
-for p in $(lsblk -lnpo NAME "$DISK" | tail -n +2); do umount -l "$p" 2>/dev/null || true; swapoff "$p" 2>/dev/null || true; done
+# (lsblk -l does not always list the disk first: with a LUKS device open, that comes first)
+for p in $(lsblk -lnpo NAME "$DISK" | grep -vxF "$DISK"); do umount -l "$p" 2>/dev/null || true; swapoff "$p" 2>/dev/null || true; done
+# open LUKS/LVM devices on the disk (an older install unlocked in the live session) hold it busy
+for d in $(lsblk -lnpo NAME,TYPE "$DISK" | awk '$2 == "crypt" || $2 == "lvm" { print $1 }' | tac); do
+    dmsetup remove --retry "$d" 2>/dev/null || fail "$d is in use; close it and try again"
+done
 wipefs -af "$DISK" >/dev/null
 sfdisk -q --wipe always "$DISK" << EOF
 label: gpt
@@ -83,25 +102,40 @@ partx -u "$DISK" 2>/dev/null || true
 udevadm settle 2>/dev/null || true
 for i in $(seq 50); do [ -b "$P2" ] && break; sleep 0.2; done
 [ -b "$P2" ] || fail "the new partitions did not show up"
+# the new partitions start where the old ones did: clear what was left there (an old LUKS header
+# survives mkfs.btrfs and would make the btrfs unmountable)
+wipefs -aq "$P1" "$P2"
 log "partitions: EFI $P1, system $P2 (btrfs)"
 prog 4
+ROOTDEV=$P2
+if [ "${ENCRYPT:-no}" = yes ]; then
+    log "encrypting $P2 (LUKS2)"
+    printf '%s' "$LUKSPASS" | cryptsetup luksFormat -q --type luks2 --label nexora_luks --key-file=- "$P2" ||
+        fail "encrypting $P2 failed"
+    # --persistent keeps allow-discards in the LUKS2 header: TRIM (fstrim.timer) works at boot too
+    printf '%s' "$LUKSPASS" | cryptsetup open --allow-discards --persistent --key-file=- "$P2" $MAPPER ||
+        fail "opening the encrypted partition failed"
+    LUKSPASS=
+    ROOTDEV=/dev/mapper/$MAPPER
+    log "encrypted partition open as $ROOTDEV"
+fi
 
 # ---------------------------------------------------------------- 2. filesystems
 step 2 "Formatting"
 mkfs.vfat -F 32 -n NEXORA_ESP "$P1" >/dev/null
-mkfs.btrfs -f -q -L nexora "$P2"
+mkfs.btrfs -f -q -L nexora "$ROOTDEV"
 mkdir -p $T
-mount "$P2" $T
+mount "$ROOTDEV" $T
 for sv in @ @home @root @srv @cache @log @tmp; do btrfs -q subvolume create $T/$sv; done
 umount $T
-mount -o $BTRFS_OPTS,subvol=@ "$P2" $T
+mount -o $BTRFS_OPTS,subvol=@ "$ROOTDEV" $T
 mkdir -p $T/{boot,home,root,srv,var/cache,var/log,var/tmp}
-mount -o $BTRFS_OPTS,subvol=@home  "$P2" $T/home
-mount -o $BTRFS_OPTS,subvol=@root  "$P2" $T/root
-mount -o $BTRFS_OPTS,subvol=@srv   "$P2" $T/srv
-mount -o $BTRFS_OPTS,subvol=@cache "$P2" $T/var/cache
-mount -o $BTRFS_OPTS,subvol=@log   "$P2" $T/var/log
-mount -o $BTRFS_OPTS,subvol=@tmp   "$P2" $T/var/tmp
+mount -o $BTRFS_OPTS,subvol=@home  "$ROOTDEV" $T/home
+mount -o $BTRFS_OPTS,subvol=@root  "$ROOTDEV" $T/root
+mount -o $BTRFS_OPTS,subvol=@srv   "$ROOTDEV" $T/srv
+mount -o $BTRFS_OPTS,subvol=@cache "$ROOTDEV" $T/var/cache
+mount -o $BTRFS_OPTS,subvol=@log   "$ROOTDEV" $T/var/log
+mount -o $BTRFS_OPTS,subvol=@tmp   "$ROOTDEV" $T/var/tmp
 log "btrfs subvolumes: @ @home @root @srv @cache @log @tmp"
 prog 6
 
@@ -199,18 +233,29 @@ prog 80
 
 # ---------------------------------------------------------------- 6. boot (Limine + snapshots)
 step 6 "Installing the boot loader"
-ROOT_UUID=$(blkid -s UUID -o value "$P2")
+if [ "${ENCRYPT:-no}" = yes ]; then
+    # systemd initramfs: sd-encrypt asks for the passphrase (after sd-vconsole, so with the right layout)
+    sed -i '/^HOOKS=/ s/\bblock\b/block sd-encrypt/' $T/etc/mkinitcpio.conf
+    grep -qE '^HOOKS=.*\bsd-vconsole\b.*\bblock sd-encrypt\b' $T/etc/mkinitcpio.conf ||
+        fail "could not add sd-encrypt to mkinitcpio.conf"
+    LUKS_UUID=$(cryptsetup luksUUID "$P2")
+    ROOT_ARGS="rd.luks.name=$LUKS_UUID=root root=/dev/mapper/root"
+    log "initramfs asks for the disk passphrase (sd-encrypt)"
+else
+    ROOT_ARGS="root=UUID=$(blkid -s UUID -o value "$P2")"
+fi
+CMDLINE="$ROOT_ARGS rootflags=subvol=@ rw quiet loglevel=3 nowatchdog"
 cat > $T/etc/default/limine << EOF
 TARGET_OS_NAME="Nexora Linux"
 ESP_PATH="/boot"
-KERNEL_CMDLINE[default]="root=UUID=$ROOT_UUID rootflags=subvol=@ rw quiet loglevel=3 nowatchdog"
+KERNEL_CMDLINE[default]="$CMDLINE"
 ENABLE_UKI=no
 ENABLE_LIMINE_FALLBACK=yes
 BOOT_ORDER="*, *fallback, Snapshots"
 MAX_SNAPSHOT_ENTRIES=8
 EOF
 mkdir -p $T/etc/kernel
-echo "root=UUID=$ROOT_UUID rootflags=subvol=@ rw quiet loglevel=3 nowatchdog" > $T/etc/kernel/cmdline
+echo "$CMDLINE" > $T/etc/kernel/cmdline
 # snapper for the root (.snapshots lives inside @, as limine-snapper-sync expects)
 in_t snapper --no-dbus -c root create-config / >/dev/null
 sed -i -e 's/^TIMELINE_CREATE=.*/TIMELINE_CREATE="no"/' -e 's/^NUMBER_LIMIT=.*/NUMBER_LIMIT="10"/' \

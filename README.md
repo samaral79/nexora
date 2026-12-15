@@ -51,6 +51,10 @@ Each phase is one script, and the git history follows the same order.
   kernel loads.
 - Installed layout: 2 GiB EFI partition and btrfs (`@`, `@home`, `@root`, `@srv`, `@cache`, `@log`, `@tmp`),
   with Limine, snapper and snap-pac.
+- Disk encryption (optional, a checkbox on the installer's disk page): the btrfs partition goes inside LUKS2
+  and the passphrase is asked at boot (`sd-encrypt`, with the keyboard layout chosen in the installer). The EFI
+  partition, with the kernels and the boot menu, stays unencrypted. There is no way to recover a forgotten
+  passphrase.
 
 ### Package repository
 
